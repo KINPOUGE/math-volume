@@ -355,12 +355,12 @@
             controls.dampingFactor = 0.05;
             controls.target.set(2, 0, 0);
 
-            scene.add(new THREE.AmbientLight(0xffffff, 0.55));
-            const dirLight1 = new THREE.DirectionalLight(0xffffff, 0.8);
+            scene.add(new THREE.AmbientLight(0xffffff, 0.9));
+            const dirLight1 = new THREE.DirectionalLight(0xffffff, 0.9);
             dirLight1.position.set(10, 15, 10);
             scene.add(dirLight1);
 
-            const dirLight2 = new THREE.DirectionalLight(0x38bdf8, 0.4);
+            const dirLight2 = new THREE.DirectionalLight(0x38bdf8, 0.6);
             dirLight2.position.set(-10, -5, -10);
             scene.add(dirLight2);
 
@@ -426,4 +426,560 @@
             return 'x';
         }
 
-        function evaluateExpr(compiled, x
+        function evaluateExpr(compiled, x) {
+            if (!compiled) return NaN;
+            try {
+                const val = compiled.evaluate({ x: x });
+                if (typeof val !== 'number' || !Number.isFinite(val)) return NaN;
+                if (Math.abs(val) > 1e6) return NaN;
+                return val;
+            } catch (e) {
+                return NaN;
+            }
+        }
+
+        function getBoundsAtX(x, useG, useH) {
+            const y1 = evaluateExpr(compiledFunc, x);
+            if (!Number.isFinite(y1)) return null;
+
+            const vals = [y1];
+            if (useG) {
+                const y2 = evaluateExpr(compiledGFunc, x);
+                if (!Number.isFinite(y2)) return null;
+                vals.push(y2);
+            }
+            if (useH) {
+                const y3 = evaluateExpr(compiledHFunc, x);
+                if (!Number.isFinite(y3)) return null;
+                vals.push(y3);
+            }
+
+            if (vals.length === 1) {
+                return {
+                    y1,
+                    yTop: Math.max(vals[0], 0),
+                    yBottom: Math.min(vals[0], 0)
+                };
+            }
+
+            const sorted = [...vals].sort((a, b) => b - a);
+            return {
+                y1,
+                yTop: sorted[0],
+                yBottom: sorted[1]
+            };
+        }
+
+        function escapeHtml(str) {
+            return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        function updateBadgesAndLegend(fStr, gStr, hStr, useG, useH) {
+            badgeF.textContent = `f(x) = ${fStr}`;
+            legendF.innerHTML = `<span class="w-3 h-1 rounded bg-rose-500 inline-block"></span><span>f(x) = ${escapeHtml(fStr)}</span>`;
+
+            if (useG) {
+                badgeG.textContent = `g(x) = ${gStr}`;
+                badgeG.classList.remove('hidden');
+                legendG.classList.remove('hidden');
+                legendG.innerHTML = `<span class="w-3 h-1 rounded bg-purple-500 inline-block"></span><span>g(x) = ${escapeHtml(gStr)}</span>`;
+            } else {
+                badgeG.classList.add('hidden');
+                legendG.classList.add('hidden');
+            }
+
+            if (useH) {
+                badgeH.textContent = `h(x) = ${hStr}`;
+                badgeH.classList.remove('hidden');
+                legendH.classList.remove('hidden');
+                legendH.innerHTML = `<span class="w-3 h-1 rounded bg-amber-400 inline-block"></span><span>h(x) = ${escapeHtml(hStr)}</span>`;
+            } else {
+                badgeH.classList.add('hidden');
+                legendH.classList.add('hidden');
+            }
+        }
+
+        function calculateIntegrals(a, b, axis, useG, useH) {
+            const n = 200;
+            const h = (b - a) / n;
+            let areaSum = 0;
+            let volSum = 0;
+
+            for (let i = 0; i <= n; i++) {
+                const x = a + i * h;
+                const bounds = getBoundsAtX(x, useG, useH);
+                if (!bounds) continue;
+
+                const { yTop, yBottom } = bounds;
+                const coeff = (i === 0 || i === n) ? 1 : (i % 2 === 1 ? 4 : 2);
+                areaSum += coeff * Math.abs(yTop - yBottom);
+
+                let volIntegrand = 0;
+                if (axis === 'x') {
+                    volIntegrand = Math.abs(yTop * yTop - yBottom * yBottom);
+                } else {
+                    volIntegrand = Math.abs(x) * Math.abs(yTop - yBottom);
+                }
+                volSum += coeff * volIntegrand;
+            }
+
+            const totalArea = (h / 3) * areaSum;
+            const factor = (axis === 'x') ? Math.PI : (2 * Math.PI);
+            const rawVolIntegral = (h / 3) * volSum;
+            const totalVolume = factor * rawVolIntegral;
+            const piCoeff = (axis === 'x') ? rawVolIntegral : (2 * rawVolIntegral);
+
+            return { totalArea, totalVolume, piCoeff };
+        }
+
+        function toFraction(val, tolerance = 1e-5, maxDenominator = 1000) {
+            if (!Number.isFinite(val)) return null;
+            if (Math.abs(val) < tolerance) return "0";
+            const sign = val < 0 ? "-" : "";
+            const absVal = Math.abs(val);
+
+            if (Math.abs(absVal - Math.round(absVal)) < tolerance) {
+                return sign + Math.round(absVal).toString();
+            }
+
+            let h1 = 1, h2 = 0, k1 = 0, k2 = 1;
+            let b = absVal;
+            do {
+                let a = Math.floor(b);
+                let aux = h1; h1 = a * h1 + h2; h2 = aux;
+                aux = k1; k1 = a * k1 + k2; k2 = aux;
+                if (Math.abs(b - a) < 1e-12) break;
+                b = 1 / (b - a);
+            } while (Math.abs(absVal - h1 / k1) > absVal * tolerance && k1 < maxDenominator);
+
+            if (k1 > maxDenominator || Math.abs(absVal - h1 / k1) > 1e-4) return null;
+            return k1 === 1 ? `${sign}${h1}` : `${sign}${h1}/${k1}`;
+        }
+
+        function updateSlice(a, b, axis, useG, useH) {
+            if (!sliceToggle.checked) return;
+
+            const t = parseFloat(sliceSlider.value) / 100;
+            const x = a + (b - a) * t;
+            const bounds = getBoundsAtX(x, useG, useH);
+            if (!bounds) return;
+
+            const { yTop, yBottom } = bounds;
+            sliceLabel.textContent = `断面位置 x`;
+            slicePosValue.textContent = `x = ${x.toFixed(2)}`;
+
+            const sliceMat = new THREE.MeshBasicMaterial({
+                color: 0xf59e0b,
+                transparent: true,
+                opacity: 0.7,
+                side: THREE.DoubleSide
+            });
+
+            if (axis === 'x') {
+                const rOuter = Math.max(Math.abs(yTop), Math.abs(yBottom));
+                const rInner = Math.min(Math.abs(yTop), Math.abs(yBottom));
+                const sliceArea = Math.PI * (rOuter * rOuter - rInner * rInner);
+                sliceAreaValue.textContent = `断面積 S ≈ ${sliceArea.toFixed(3)}`;
+
+                const geom = new THREE.RingGeometry(Math.max(0, rInner), Math.max(0.001, rOuter), 64);
+                const mesh = new THREE.Mesh(geom, sliceMat);
+                mesh.rotation.y = Math.PI / 2;
+                mesh.position.x = x;
+                addSceneObj(mesh);
+            } else {
+                const radius = Math.abs(x);
+                const height = Math.abs(yTop - yBottom);
+                const lateralArea = 2 * Math.PI * radius * height;
+                sliceAreaValue.textContent = `側面積 S ≈ ${lateralArea.toFixed(3)}`;
+
+                const geom = new THREE.CylinderGeometry(Math.max(0.001, radius), Math.max(0.001, radius), Math.max(0.001, height), 64, 1, true);
+                const mesh = new THREE.Mesh(geom, sliceMat);
+                mesh.position.y = yBottom + height / 2;
+                addSceneObj(mesh);
+            }
+        }
+
+        function createSolidLine(points, color, opacity = 1.0) {
+            const clean = points.filter(p => p && Number.isFinite(p.x) && Number.isFinite(p.y) && Number.isFinite(p.z));
+            if (clean.length < 2) return null;
+            const geom = new THREE.BufferGeometry().setFromPoints(clean);
+            const mat = new THREE.LineBasicMaterial({
+                color: color,
+                transparent: opacity < 1.0,
+                opacity: opacity
+            });
+            return new THREE.Line(geom, mat);
+        }
+
+        function tryCompile(exprStr, label) {
+            const compiled = math.compile(exprStr);
+            const testVals = [-1, 0, 1];
+            let anyFinite = false;
+            for (const tv of testVals) {
+                try {
+                    const r = compiled.evaluate({ x: tv });
+                    if (typeof r === 'number' && Number.isFinite(r)) {
+                        anyFinite = true;
+                        break;
+                    }
+                } catch (_) {}
+            }
+            if (!anyFinite) {
+                throw new Error(`${label} を評価できません`);
+            }
+            return compiled;
+        }
+
+        function createTwoSidedLatheGeometry(points2D, axis, angleRad, segments) {
+            const nPts = points2D.length;
+            const segs = Math.max(2, segments);
+            const verts = [];
+
+            function ptAt(s, i) {
+                const theta = (s / segs) * angleRad;
+                const cosT = Math.cos(theta);
+                const sinT = Math.sin(theta);
+                const px = points2D[i].x;
+                const py = points2D[i].y;
+                if (axis === 'x') {
+                    return [px, py * cosT, py * sinT];
+                } else {
+                    return [px * cosT, py, -px * sinT];
+                }
+            }
+
+            function pushTri(p0, p1, p2) {
+                verts.push(p0[0], p0[1], p0[2], p1[0], p1[1], p1[2], p2[0], p2[1], p2[2]);
+                verts.push(p0[0], p0[1], p0[2], p2[0], p2[1], p2[2], p1[0], p1[1], p1[2]);
+            }
+
+            for (let s = 0; s < segs; s++) {
+                for (let i = 0; i < nPts - 1; i++) {
+                    const p00 = ptAt(s, i);
+                    const p10 = ptAt(s + 1, i);
+                    const p11 = ptAt(s + 1, i + 1);
+                    const p01 = ptAt(s, i + 1);
+                    pushTri(p00, p10, p01);
+                    pushTri(p10, p11, p01);
+                }
+            }
+
+            const geom = new THREE.BufferGeometry();
+            geom.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+            geom.computeVertexNormals();
+            return geom;
+        }
+
+        function updateVisualization() {
+            clearError();
+
+            const exprStr = funcInput.value.trim();
+            if (!exprStr) {
+                showError('関数1 f(x) を入力してください。');
+                return;
+            }
+            try {
+                compiledFunc = tryCompile(exprStr, '関数1');
+            } catch (e) {
+                showError('関数1 の数式を確認してください（例: x, sin(x) + 1.5）。');
+                return;
+            }
+
+            const useG = useGfuncToggle.checked;
+            const gExprStr = gFuncInput.value.trim();
+            if (useG) {
+                if (!gExprStr) {
+                    showError('関数2 g(x) を入力してください。');
+                    return;
+                }
+                try {
+                    compiledGFunc = tryCompile(gExprStr, '関数2');
+                } catch (e) {
+                    showError('関数2 の数式を確認してください（例: x^2, 0）。');
+                    return;
+                }
+            }
+
+            const useH = useHfuncToggle.checked;
+            const hExprStr = hFuncInput.value.trim();
+            if (useH) {
+                if (!hExprStr) {
+                    showError('関数3 h(x) を入力してください。');
+                    return;
+                }
+                try {
+                    compiledHFunc = tryCompile(hExprStr, '関数3');
+                } catch (e) {
+                    showError('関数3 の数式を確認してください（例: 0.5, 2-x）。');
+                    return;
+                }
+            }
+
+            updateBadgesAndLegend(exprStr, gExprStr, hExprStr, useG, useH);
+
+            let a, b;
+            try {
+                a = math.evaluate(inputA.value);
+                b = math.evaluate(inputB.value);
+                if (typeof a !== 'number' || typeof b !== 'number' || !Number.isFinite(a) || !Number.isFinite(b)) throw new Error();
+            } catch (e) {
+                showError('積分区間 a, b には有効な数値を入力してください。');
+                return;
+            }
+
+            if (a >= b) {
+                showError('下端 a は上端 b より小さい値にしてください。');
+                return;
+            }
+
+            const axis = getSelectedAxis();
+            const angleRad = Math.max(0.02, (currentAngleDeg * Math.PI) / 180);
+
+            const steps = 64;
+            const dx = (b - a) / steps;
+            const curveF3D = [], curveG3D = [], curveH3D = [];
+            const areaPoints = [];
+
+            for (let i = 0; i <= steps; i++) {
+                const x = a + i * dx;
+                const bounds = getBoundsAtX(x, useG, useH);
+                if (!bounds) continue;
+
+                areaPoints.push({ x, yTop: bounds.yTop, yBottom: bounds.yBottom });
+                curveF3D.push(new THREE.Vector3(x, bounds.y1, 0));
+                if (useG) {
+                    const y2 = evaluateExpr(compiledGFunc, x);
+                    if (Number.isFinite(y2)) curveG3D.push(new THREE.Vector3(x, y2, 0));
+                }
+                if (useH) {
+                    const y3 = evaluateExpr(compiledHFunc, x);
+                    if (Number.isFinite(y3)) curveH3D.push(new THREE.Vector3(x, y3, 0));
+                }
+            }
+
+            if (areaPoints.length < 2) {
+                showError('指定区間で有効なグラフの値がありません。式や区間を確認してください。');
+                return;
+            }
+
+            clearMeshes();
+
+            if (areaToggle.checked) {
+                try {
+                    const shape = new THREE.Shape();
+                    shape.moveTo(areaPoints[0].x, areaPoints[0].yTop);
+                    for (let i = 1; i < areaPoints.length; i++) shape.lineTo(areaPoints[i].x, areaPoints[i].yTop);
+                    for (let i = areaPoints.length - 1; i >= 0; i--) shape.lineTo(areaPoints[i].x, areaPoints[i].yBottom);
+                    shape.closePath();
+
+                    const areaGeom = new THREE.ShapeGeometry(shape);
+                    const areaMat = new THREE.MeshBasicMaterial({
+                        color: 0xfacc15,
+                        transparent: true,
+                        opacity: 0.48,
+                        side: THREE.DoubleSide
+                    });
+                    addSceneObj(new THREE.Mesh(areaGeom, areaMat));
+                } catch (_) {}
+            }
+
+            const exactPtsTop = areaPoints.map(p => ({ x: p.x, y: p.yTop }));
+            const exactPtsBottom = areaPoints.map(p => ({ x: p.x, y: p.yBottom }));
+            const radialSegments = Math.max(8, Math.floor(48 * (currentAngleDeg / 360)));
+            const latheGeomOuter = createTwoSidedLatheGeometry(exactPtsTop, axis, angleRad, radialSegments);
+
+            const solidColor = axis === 'x' ? 0x38bdf8 : 0x34d399;
+            const solidMatOuter = new THREE.MeshLambertMaterial({
+                color: solidColor,
+                transparent: true,
+                opacity: 0.65,
+                side: THREE.DoubleSide,
+                depthWrite: false
+            });
+
+            const outerMesh = new THREE.Mesh(latheGeomOuter, solidMatOuter);
+            const wireMesh = new THREE.Mesh(latheGeomOuter, new THREE.MeshBasicMaterial({
+                color: 0xffffff,
+                wireframe: true,
+                transparent: true,
+                opacity: 0.25
+            }));
+            wireMesh.visible = wireframeVisible;
+
+            addSceneObj(outerMesh);
+            addSceneObj(wireMesh);
+
+            if (exactPtsBottom.length > 1) {
+                const latheGeomInner = createTwoSidedLatheGeometry(exactPtsBottom, axis, angleRad, radialSegments);
+                const solidMatInner = new THREE.MeshLambertMaterial({
+                    color: 0xc084fc,
+                    transparent: true,
+                    opacity: 0.5,
+                    side: THREE.DoubleSide,
+                    depthWrite: false
+                });
+                addSceneObj(new THREE.Mesh(latheGeomInner, solidMatInner));
+            }
+
+            if (curveToggle.checked) {
+                addSceneObj(createSolidLine(curveF3D, 0xf43f5e, 1.0));
+                if (useG) addSceneObj(createSolidLine(curveG3D, 0xa855f7, 1.0));
+                if (useH) addSceneObj(createSolidLine(curveH3D, 0xfbbf24, 1.0));
+            }
+
+            if (fullGraphToggle.checked) {
+                const margin = Math.max(3, (b - a) * 1.5);
+                const xMin = Math.min(-6, a - margin);
+                const xMax = Math.max(6, b + margin);
+                const fullSteps = 160;
+                const fullDx = (xMax - xMin) / fullSteps;
+                const fullPtsF = [], fullPtsG = [], fullPtsH = [];
+
+                for (let i = 0; i <= fullSteps; i++) {
+                    const x = xMin + i * fullDx;
+                    const y1 = evaluateExpr(compiledFunc, x);
+                    if (Number.isFinite(y1) && Math.abs(y1) < 25) fullPtsF.push(new THREE.Vector3(x, y1, 0));
+
+                    if (useG) {
+                        const y2 = evaluateExpr(compiledGFunc, x);
+                        if (Number.isFinite(y2) && Math.abs(y2) < 25) fullPtsG.push(new THREE.Vector3(x, y2, 0));
+                    }
+                    if (useH) {
+                        const y3 = evaluateExpr(compiledHFunc, x);
+                        if (Number.isFinite(y3) && Math.abs(y3) < 25) fullPtsH.push(new THREE.Vector3(x, y3, 0));
+                    }
+                }
+
+                addSceneObj(createSolidLine(fullPtsF, 0xfb7185, 0.9));
+                if (useG) addSceneObj(createSolidLine(fullPtsG, 0xc084fc, 0.9));
+                if (useH) addSceneObj(createSolidLine(fullPtsH, 0xfcd34d, 0.9));
+            }
+
+            updateSlice(a, b, axis, useG, useH);
+
+            const { totalArea, totalVolume, piCoeff } = calculateIntegrals(a, b, axis, useG, useH);
+            const areaFrac = toFraction(totalArea);
+            if (areaFrac !== null) {
+                areaValue.textContent = areaFrac;
+                areaDecValue.textContent = `≈ ${totalArea.toFixed(4)}`;
+            } else {
+                areaValue.textContent = totalArea.toFixed(4);
+                areaDecValue.textContent = `∫(上-下) dx`;
+            }
+
+            const volFrac = toFraction(piCoeff);
+            if (volFrac !== null) {
+                volumeValue.textContent = volFrac === "0" ? "0" : (volFrac === "1" ? "π" : `${volFrac} π`);
+                volumePiValue.textContent = `≈ ${totalVolume.toFixed(4)}`;
+            } else {
+                volumeValue.textContent = `${piCoeff.toFixed(3)} π`;
+                volumePiValue.textContent = `≈ ${totalVolume.toFixed(4)}`;
+            }
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            if (isAnimating) {
+                currentAngleDeg += 2.5;
+                if (currentAngleDeg >= 360) {
+                    currentAngleDeg = 360;
+                    stopAnimation();
+                }
+                angleSlider.value = currentAngleDeg;
+                angleValue.textContent = `${Math.round(currentAngleDeg)}°`;
+                updateVisualization();
+            }
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        function startAnimation() {
+            isAnimating = true;
+            if (currentAngleDeg >= 360) currentAngleDeg = 0;
+            playBtnText.textContent = 'アニメーション停止';
+            playIcon.innerHTML = '<path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"></path>';
+        }
+
+        function stopAnimation() {
+            isAnimating = false;
+            playBtnText.textContent = '0° → 360° アニメーション再生';
+            playIcon.innerHTML = '<path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd"></path>';
+        }
+
+        funcInput.addEventListener('input', updateVisualization);
+        gFuncInput.addEventListener('input', updateVisualization);
+        hFuncInput.addEventListener('input', updateVisualization);
+
+        useGfuncToggle.addEventListener('change', () => {
+            gFuncContainer.classList.toggle('hidden', !useGfuncToggle.checked);
+            updateVisualization();
+        });
+        useHfuncToggle.addEventListener('change', () => {
+            hFuncContainer.classList.toggle('hidden', !useHfuncToggle.checked);
+            updateVisualization();
+        });
+
+        inputA.addEventListener('input', updateVisualization);
+        inputB.addEventListener('input', updateVisualization);
+        axisRadios.forEach(r => r.addEventListener('change', updateVisualization));
+
+        angleSlider.addEventListener('input', (e) => {
+            stopAnimation();
+            currentAngleDeg = parseFloat(e.target.value);
+            angleValue.textContent = `${Math.round(currentAngleDeg)}°`;
+            updateVisualization();
+        });
+
+        playBtn.addEventListener('click', () => {
+            if (isAnimating) stopAnimation();
+            else startAnimation();
+        });
+
+        areaToggle.addEventListener('change', updateVisualization);
+        wireframeToggle.addEventListener('change', () => {
+            wireframeVisible = wireframeToggle.checked;
+            updateVisualization();
+        });
+        curveToggle.addEventListener('change', updateVisualization);
+        fullGraphToggle.addEventListener('change', updateVisualization);
+
+        sliceToggle.addEventListener('change', () => {
+            sliceControlPanel.classList.toggle('hidden', !sliceToggle.checked);
+            updateVisualization();
+        });
+        sliceSlider.addEventListener('input', updateVisualization);
+
+        document.querySelectorAll('.preset-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                funcInput.value = btn.dataset.func;
+                gFuncInput.value = btn.dataset.g || '0';
+                hFuncInput.value = btn.dataset.h || '0';
+
+                const useG = btn.dataset.useG === 'true';
+                useGfuncToggle.checked = useG;
+                gFuncContainer.classList.toggle('hidden', !useG);
+
+                const useH = btn.dataset.useH === 'true';
+                useHfuncToggle.checked = useH;
+                hFuncContainer.classList.toggle('hidden', !useH);
+
+                inputA.value = btn.dataset.a;
+                inputB.value = btn.dataset.b;
+                updateVisualization();
+            });
+        });
+
+        resetCameraBtn.addEventListener('click', () => {
+            camera.position.set(8, 6, 10);
+            controls.target.set(2, 0, 0);
+            controls.update();
+        });
+
+        window.onload = function () {
+            initThree();
+            updateVisualization();
+            animate();
+        };
+    </script>
+</body>
+</html>
