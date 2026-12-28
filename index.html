@@ -262,7 +262,6 @@
     </aside>
 
     <main class="relative flex-1 h-[52vh] lg:h-full order-1 lg:order-2 bg-slate-950 overflow-hidden" id="canvas-container">
-        <!-- 3D画面左上の関数凡例 -->
         <div id="legendBox" class="absolute top-4 left-4 pointer-events-none bg-slate-900/80 backdrop-blur border border-slate-700/80 rounded-lg px-3 py-2 text-xs text-slate-200 space-y-1">
             <div class="text-[10px] font-semibold text-slate-400 mb-1">グラフの凡例</div>
             <div id="legendF" class="flex items-center gap-2 font-mono text-[11px]">
@@ -279,7 +278,6 @@
             </div>
         </div>
 
-        <!-- 3D画面右上の軸案内 -->
         <div class="absolute top-4 right-4 pointer-events-none bg-slate-900/70 backdrop-blur border border-slate-700/80 rounded-lg px-3 py-2 text-xs text-slate-300 space-y-1">
             <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-red-500 inline-block"></span> X軸</div>
             <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-green-500 inline-block"></span> Y軸</div>
@@ -426,8 +424,6 @@
             }
         }
 
-        // 各xにおけるアクティブな関数の値から「上側境界 yTop」と「下側境界 yBottom」を求める
-        // 3本ある場合は上位2本で囲まれる帯、2本なら2本の間、1本なら y と 0 の間
         function getBoundsAtX(x, useG, useH) {
             const y1 = evaluateExpr(compiledFunc, x);
             if (isNaN(y1)) return null;
@@ -522,15 +518,43 @@
             return { totalArea, totalVolume, piCoeff };
         }
 
-        function toFraction(val, tolerance = 1e-5, maxDenominator = 1000) {
-            if (Math.abs(val) < tolerance) return "0";
+        // 割り切れない小数を優先的に分数（既約分数）へ変換する
+        function toFraction(val, tolerance = 1e-4, maxDenominator = 120) {
+            if (!Number.isFinite(val)) return null;
+            if (Math.abs(val) < 1e-7) return "0";
+
             const sign = val < 0 ? "-" : "";
             const absVal = Math.abs(val);
 
-            if (Math.abs(absVal - Math.round(absVal)) < tolerance) {
+            // 整数に近い場合
+            if (Math.abs(absVal - Math.round(absVal)) < 1e-6) {
                 return sign + Math.round(absVal).toString();
             }
 
+            // よく出る分母（1〜120）を優先探索して最も誤差が小さい既約分数を探す
+            let bestNum = null;
+            let bestDen = null;
+            let bestErr = tolerance;
+
+            for (let d = 2; d <= maxDenominator; d++) {
+                const n = Math.round(absVal * d);
+                if (n <= 0) continue;
+                const err = Math.abs(absVal - n / d);
+                if (err < bestErr) {
+                    bestErr = err;
+                    bestNum = n;
+                    bestDen = d;
+                }
+            }
+
+            if (bestNum !== null && bestDen !== null) {
+                const g = gcd(bestNum, bestDen);
+                const num = bestNum / g;
+                const den = bestDen / g;
+                return den === 1 ? `${sign}${num}` : `${sign}${num}/${den}`;
+            }
+
+            // 連分数フォールバック
             let h1 = 1, h2 = 0, k1 = 0, k2 = 1;
             let b = absVal;
             do {
@@ -539,10 +563,33 @@
                 aux = k1; k1 = a * k1 + k2; k2 = aux;
                 if (Math.abs(b - a) < 1e-12) break;
                 b = 1 / (b - a);
-            } while (Math.abs(absVal - h1 / k1) > absVal * tolerance && k1 < maxDenominator);
+            } while (Math.abs(absVal - h1 / k1) > absVal * 1e-5 && k1 < 1000);
 
-            if (k1 > maxDenominator || Math.abs(absVal - h1 / k1) > 1e-4) return null;
+            if (k1 > 1000 || Math.abs(absVal - h1 / k1) > 1e-4) return null;
             return k1 === 1 ? `${sign}${h1}` : `${sign}${h1}/${k1}`;
+        }
+
+        function gcd(a, b) {
+            let x = Math.abs(a), y = Math.abs(b);
+            while (y !== 0) {
+                const t = x % y;
+                x = y;
+                y = t;
+            }
+            return x || 1;
+        }
+
+        function formatPiVolume(piCoeff) {
+            if (!Number.isFinite(piCoeff)) return `${piCoeff.toFixed(3)} π`;
+            if (Math.abs(piCoeff) < 1e-7) return "0";
+
+            const frac = toFraction(piCoeff);
+            if (frac === null) {
+                return `${piCoeff.toFixed(3)} π`;
+            }
+            if (frac === "1") return "π";
+            if (frac === "-1") return "-π";
+            return `${frac} π`;
         }
 
         function updateSlice(a, b, axis, useG, useH) {
@@ -721,6 +768,8 @@
                 return;
             }
 
+            clearMeshes();
+
             if (areaToggle.checked) {
                 const shape = new THREE.Shape();
                 shape.moveTo(areaPoints[0].x, areaPoints[0].yTop);
@@ -826,7 +875,6 @@
                 scene.add(solidMeshInner);
             }
 
-            // 対象区間の曲線強調（実線チューブで視認性アップ）
             if (curveToggle.checked) {
                 curveLine = createThickLine(curveF3D, 0xf43f5e, 1.0, 0.032);
                 if (curveLine) scene.add(curveLine);
@@ -841,7 +889,6 @@
                 }
             }
 
-            // グラフ全体表示（点線ではなくくっきりした実線で描画）
             if (fullGraphToggle.checked) {
                 const margin = Math.max(3, (b - a) * 1.5);
                 const xMin = Math.min(-6, a - margin);
@@ -890,14 +937,8 @@
                 areaDecValue.textContent = `∫(上-下) dx`;
             }
 
-            const volFrac = toFraction(piCoeff);
-            if (volFrac !== null) {
-                volumeValue.textContent = volFrac === "0" ? "0" : (volFrac === "1" ? "π" : `${volFrac} π`);
-                volumePiValue.textContent = `≈ ${totalVolume.toFixed(4)}`;
-            } else {
-                volumeValue.textContent = `${piCoeff.toFixed(3)} π`;
-                volumePiValue.textContent = `≈ ${totalVolume.toFixed(4)}`;
-            }
+            volumeValue.textContent = formatPiVolume(piCoeff);
+            volumePiValue.textContent = `≈ ${totalVolume.toFixed(4)}`;
         }
 
         function animate() {
