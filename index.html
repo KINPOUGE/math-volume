@@ -56,14 +56,14 @@
                     </svg>
                     回転体の体積 3D
                 </h1>
-                <p class="text-xs text-slate-400">数III 積分ビジュアライザー（最大3関数対応）</p>
+                <p class="text-xs text-slate-400">数III 積分ビジュアライザー</p>
             </div>
             <button id="resetCameraBtn" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1.5 rounded-lg border border-slate-700 transition">
                 視点リセット
             </button>
         </div>
 
-        <div class="flex-1 overflow-y-auto p-4 space-y-4">
+        <div class="flex-1 overflow-y-auto p-4 space-y-5">
             <div id="errorAlert" class="hidden bg-red-500/10 border border-red-500/50 text-red-400 text-xs p-3 rounded-lg flex items-start gap-2">
                 <svg class="w-4 h-4 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
@@ -71,30 +71,28 @@
                 <span id="errorMessage">エラーメッセージ</span>
             </div>
 
-            <div class="space-y-2.5">
-                <!-- 関数1 f(x) -->
-                <div class="space-y-1 bg-slate-800/40 p-2.5 rounded-lg border border-rose-500/30">
+            <div class="space-y-3">
+                <div class="space-y-1">
                     <div class="flex items-center justify-between">
-                        <label for="funcInput" class="text-xs font-medium text-slate-200 flex items-center gap-1.5">
+                        <label for="funcInput" class="text-xs font-medium text-slate-300 flex items-center gap-1.5">
                             <span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span>
-                            <span>関数1 <span class="text-rose-400 font-mono">f(x)</span></span>
+                            <span>関数1 <span class="text-rose-400 font-mono">y = f(x)</span></span>
                         </label>
-                        <span id="badgeF" class="text-[10px] font-mono bg-rose-500/20 text-rose-300 px-1.5 py-0.5 rounded max-w-[150px] truncate">f(x) = x</span>
+                        <span id="badgeF" class="text-[10px] font-mono bg-rose-500/20 text-rose-300 px-1.5 py-0.5 rounded max-w-[160px] truncate">f(x) = x</span>
                     </div>
-                    <div class="relative pt-0.5">
-                        <span class="absolute left-3 top-2 text-slate-400 font-mono text-sm">y =</span>
+                    <div class="relative">
+                        <span class="absolute left-3 top-2.5 text-slate-400 font-mono text-sm">y =</span>
                         <input type="text" id="funcInput" value="x"
-                            class="w-full bg-slate-800 border border-slate-600 rounded-lg pl-11 pr-3 py-1.5 text-sm font-mono text-white focus:outline-none focus:border-rose-400 transition"
+                            class="w-full bg-slate-800 border border-slate-600 rounded-lg pl-11 pr-3 py-2 text-sm font-mono text-white focus:outline-none focus:border-rose-400 transition"
                             placeholder="例: x, sin(x)+1.5">
                     </div>
                 </div>
 
-                <!-- 関数2 g(x) -->
-                <div class="space-y-1 bg-slate-800/40 p-2.5 rounded-lg border border-purple-500/30">
+                <div class="space-y-1.5">
                     <div class="flex items-center justify-between">
-                        <label class="flex items-center gap-1.5 cursor-pointer text-xs font-medium text-slate-200">
+                        <label class="flex items-center gap-1.5 cursor-pointer text-xs font-medium text-slate-300">
                             <span class="w-2.5 h-2.5 rounded-full bg-purple-500 inline-block"></span>
-                            <span>関数2 <span class="text-purple-400 font-mono">g(x)</span></span>
+                            <span>関数2 <span class="text-purple-400 font-mono">y = g(x)</span> で囲む</span>
                         </label>
                         <div class="flex items-center gap-2">
                             <span id="badgeG" class="text-[10px] font-mono bg-purple-500/20 text-purple-300 px-1.5 py-0.5 rounded max-w-[120px] truncate">g(x) = x^2</span>
@@ -104,43 +102,18 @@
                             </div>
                         </div>
                     </div>
-                    <div id="gFuncContainer" class="relative pt-0.5">
-                        <span class="absolute left-3 top-2 text-slate-400 font-mono text-sm">y =</span>
+                    <div id="gFuncContainer" class="relative">
+                        <span class="absolute left-3 top-2.5 text-slate-400 font-mono text-sm">y =</span>
                         <input type="text" id="gFuncInput" value="x^2"
-                            class="w-full bg-slate-800 border border-slate-600 rounded-lg pl-11 pr-3 py-1.5 text-sm font-mono text-white focus:outline-none focus:border-purple-400 transition"
+                            class="w-full bg-slate-800 border border-slate-600 rounded-lg pl-11 pr-3 py-2 text-sm font-mono text-white focus:outline-none focus:border-purple-400 transition"
                             placeholder="例: x^2, 0">
                     </div>
                 </div>
 
-                <!-- 関数3 h(x) -->
-                <div class="space-y-1 bg-slate-800/40 p-2.5 rounded-lg border border-amber-500/30">
-                    <div class="flex items-center justify-between">
-                        <label class="flex items-center gap-1.5 cursor-pointer text-xs font-medium text-slate-200">
-                            <span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span>
-                            <span>関数3 <span class="text-amber-300 font-mono">h(x)</span>（3本目）</span>
-                        </label>
-                        <div class="flex items-center gap-2">
-                            <span id="badgeH" class="text-[10px] font-mono bg-amber-500/20 text-amber-200 px-1.5 py-0.5 rounded max-w-[110px] truncate hidden">h(x) = 0</span>
-                            <div class="relative inline-block w-8 align-middle select-none transition duration-200 ease-in">
-                                <input type="checkbox" id="useHfuncToggle" class="toggle-checkbox absolute block w-4 h-4 rounded-full bg-white border-4 appearance-none cursor-pointer transition-all duration-200" style="top:0; left:0;"/>
-                                <label for="useHfuncToggle" class="toggle-label block overflow-hidden h-4 rounded-full bg-slate-700 cursor-pointer transition-colors duration-200"></label>
-                            </div>
-                        </div>
-                    </div>
-                    <div id="hFuncContainer" class="relative pt-0.5 hidden">
-                        <span class="absolute left-3 top-2 text-slate-400 font-mono text-sm">y =</span>
-                        <input type="text" id="hFuncInput" value="0.5"
-                            class="w-full bg-slate-800 border border-slate-600 rounded-lg pl-11 pr-3 py-1.5 text-sm font-mono text-white focus:outline-none focus:border-amber-400 transition"
-                            placeholder="例: 0.5, 2-x">
-                    </div>
-                </div>
-
-                <!-- プリセット -->
                 <div class="flex flex-wrap gap-1.5 pt-0.5">
-                    <button class="preset-btn text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-1 rounded border border-slate-700 transition font-mono" data-func="x" data-g="x^2" data-h="0" data-use-g="true" data-use-h="false" data-a="0" data-b="1">2本: x と x²</button>
-                    <button class="preset-btn text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-1 rounded border border-slate-700 transition font-mono" data-func="2-x" data-g="x" data-h="0" data-use-g="true" data-use-h="true" data-a="0" data-b="2">3本: 2-x, x, 0</button>
-                    <button class="preset-btn text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-1 rounded border border-slate-700 transition font-mono" data-func="x^2" data-g="0" data-h="1" data-use-g="true" data-use-h="true" data-a="0" data-b="1.5">3本: x², 0, 1</button>
-                    <button class="preset-btn text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-1 rounded border border-slate-700 transition font-mono" data-func="sin(x)+1.5" data-g="0" data-h="0" data-use-g="false" data-use-h="false" data-a="0" data-b="3.14">単体: sin+1.5</button>
+                    <button class="preset-btn text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-1 rounded border border-slate-700 transition font-mono" data-func="x" data-g="x^2" data-use-g="true" data-a="0" data-b="1">x と x²</button>
+                    <button class="preset-btn text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-1 rounded border border-slate-700 transition font-mono" data-func="sqrt(x)" data-g="0" data-use-g="true" data-a="0" data-b="1">√x と y=0</button>
+                    <button class="preset-btn text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-1 rounded border border-slate-700 transition font-mono" data-func="sin(x)+1.5" data-g="0" data-use-g="false" data-a="0" data-b="3.14">sin(x)+1.5 (単体)</button>
                 </div>
             </div>
 
@@ -148,12 +121,12 @@
                 <div>
                     <label for="inputA" class="block text-xs font-medium text-slate-400 mb-1">下端 a (xの開始)</label>
                     <input type="text" id="inputA" value="0"
-                        class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-1.5 text-sm font-mono text-white focus:outline-none focus:border-sky-400">
+                        class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-sm font-mono text-white focus:outline-none focus:border-sky-400">
                 </div>
                 <div>
                     <label for="inputB" class="block text-xs font-medium text-slate-400 mb-1">上端 b (xの終了)</label>
                     <input type="text" id="inputB" value="1"
-                        class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-1.5 text-sm font-mono text-white focus:outline-none focus:border-sky-400">
+                        class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-sm font-mono text-white focus:outline-none focus:border-sky-400">
                 </div>
             </div>
 
@@ -234,7 +207,7 @@
                 </label>
 
                 <label class="flex items-center justify-between cursor-pointer">
-                    <span class="text-sm text-slate-300">グラフ全体も表示（くっきり実線）</span>
+                    <span class="text-sm text-slate-300">グラフ全体も表示（実線）</span>
                     <div class="relative inline-block w-10 mr-2 align-middle select-none transition duration-200 ease-in">
                         <input type="checkbox" id="fullGraphToggle" checked class="toggle-checkbox absolute block w-5 h-5 rounded-full bg-white border-4 appearance-none cursor-pointer transition-all duration-200" style="top:0; left:0;"/>
                         <label for="fullGraphToggle" class="toggle-label block overflow-hidden h-5 rounded-full bg-slate-700 cursor-pointer transition-colors duration-200"></label>
@@ -262,7 +235,6 @@
     </aside>
 
     <main class="relative flex-1 h-[52vh] lg:h-full order-1 lg:order-2 bg-slate-950 overflow-hidden" id="canvas-container">
-        <!-- 3D画面左上の関数凡例 -->
         <div id="legendBox" class="absolute top-4 left-4 pointer-events-none bg-slate-900/80 backdrop-blur border border-slate-700/80 rounded-lg px-3 py-2 text-xs text-slate-200 space-y-1">
             <div class="text-[10px] font-semibold text-slate-400 mb-1">グラフの凡例</div>
             <div id="legendF" class="flex items-center gap-2 font-mono text-[11px]">
@@ -273,13 +245,8 @@
                 <span class="w-3 h-1 rounded bg-purple-500 inline-block"></span>
                 <span>g(x) = x^2</span>
             </div>
-            <div id="legendH" class="hidden flex items-center gap-2 font-mono text-[11px]">
-                <span class="w-3 h-1 rounded bg-amber-400 inline-block"></span>
-                <span>h(x) = 0.5</span>
-            </div>
         </div>
 
-        <!-- 3D画面右上の軸案内 -->
         <div class="absolute top-4 right-4 pointer-events-none bg-slate-900/70 backdrop-blur border border-slate-700/80 rounded-lg px-3 py-2 text-xs text-slate-300 space-y-1">
             <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-red-500 inline-block"></span> X軸</div>
             <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-green-500 inline-block"></span> Y軸</div>
@@ -293,30 +260,22 @@
     <script>
         let scene, camera, renderer, controls;
         let solidMeshOuter = null, solidMeshInner = null, wireframeMesh = null;
-        let curveLine = null, gCurveLine = null, hCurveLine = null;
-        let fullCurveLine = null, fullGCurveLine = null, fullHCurveLine = null;
+        let curveLine = null, gCurveLine = null, fullCurveLine = null, fullGCurveLine = null;
         let areaMesh = null, sliceMesh = null;
 
         let isAnimating = false;
         let currentAngleDeg = 360;
-        let compiledFunc = null, compiledGFunc = null, compiledHFunc = null;
+        let compiledFunc = null, compiledGFunc = null;
 
         const container = document.getElementById('canvas-container');
         const funcInput = document.getElementById('funcInput');
         const useGfuncToggle = document.getElementById('useGfuncToggle');
         const gFuncContainer = document.getElementById('gFuncContainer');
         const gFuncInput = document.getElementById('gFuncInput');
-        const useHfuncToggle = document.getElementById('useHfuncToggle');
-        const hFuncContainer = document.getElementById('hFuncContainer');
-        const hFuncInput = document.getElementById('hFuncInput');
-
         const badgeF = document.getElementById('badgeF');
         const badgeG = document.getElementById('badgeG');
-        const badgeH = document.getElementById('badgeH');
         const legendF = document.getElementById('legendF');
         const legendG = document.getElementById('legendG');
-        const legendH = document.getElementById('legendH');
-
         const inputA = document.getElementById('inputA');
         const inputB = document.getElementById('inputB');
         const axisRadios = document.getElementsByName('axis');
@@ -426,44 +385,13 @@
             }
         }
 
-        // 各xにおけるアクティブな関数の値から「上側境界 yTop」と「下側境界 yBottom」を求める
-        // 3本ある場合は上位2本で囲まれる帯、2本なら2本の間、1本なら y と 0 の間
-        function getBoundsAtX(x, useG, useH) {
-            const y1 = evaluateExpr(compiledFunc, x);
-            if (isNaN(y1)) return null;
-
-            const vals = [y1];
-            if (useG) {
-                const y2 = evaluateExpr(compiledGFunc, x);
-                if (isNaN(y2)) return null;
-                vals.push(y2);
-            }
-            if (useH) {
-                const y3 = evaluateExpr(compiledHFunc, x);
-                if (isNaN(y3)) return null;
-                vals.push(y3);
-            }
-
-            if (vals.length === 1) {
-                return {
-                    y1,
-                    yTop: Math.max(vals[0], 0),
-                    yBottom: Math.min(vals[0], 0)
-                };
-            }
-
-            const sorted = [...vals].sort((a, b) => b - a);
-            return {
-                y1,
-                yTop: sorted[0],
-                yBottom: sorted[1]
-            };
+        function escapeHtml(str) {
+            return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
         }
 
-        function updateBadgesAndLegend(fStr, gStr, hStr, useG, useH) {
+        function updateBadgesAndLegend(fStr, gStr, useG) {
             badgeF.textContent = `f(x) = ${fStr}`;
             legendF.innerHTML = `<span class="w-3 h-1 rounded bg-rose-500 inline-block"></span><span>f(x) = ${escapeHtml(fStr)}</span>`;
-
             if (useG) {
                 badgeG.textContent = `g(x) = ${gStr}`;
                 badgeG.classList.remove('hidden');
@@ -473,42 +401,32 @@
                 badgeG.classList.add('hidden');
                 legendG.classList.add('hidden');
             }
-
-            if (useH) {
-                badgeH.textContent = `h(x) = ${hStr}`;
-                badgeH.classList.remove('hidden');
-                legendH.classList.remove('hidden');
-                legendH.innerHTML = `<span class="w-3 h-1 rounded bg-amber-400 inline-block"></span><span>h(x) = ${escapeHtml(hStr)}</span>`;
-            } else {
-                badgeH.classList.add('hidden');
-                legendH.classList.add('hidden');
-            }
         }
 
-        function escapeHtml(str) {
-            return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-        }
-
-        function calculateIntegrals(a, b, axis, useG, useH) {
-            const n = 240;
+        function calculateIntegrals(a, b, axis, useG) {
+            const n = 200;
             const h = (b - a) / n;
             let areaSum = 0;
             let volSum = 0;
 
             for (let i = 0; i <= n; i++) {
                 const x = a + i * h;
-                const bounds = getBoundsAtX(x, useG, useH);
-                if (!bounds) continue;
+                const y1 = evaluateExpr(compiledFunc, x);
+                if (isNaN(y1)) continue;
+                const y2 = useG ? evaluateExpr(compiledGFunc, x) : 0;
+                if (useG && isNaN(y2)) continue;
 
-                const { yTop, yBottom } = bounds;
+                const top = useG ? Math.max(y1, y2) : Math.max(y1, 0);
+                const bot = useG ? Math.min(y1, y2) : Math.min(y1, 0);
+
                 const coeff = (i === 0 || i === n) ? 1 : (i % 2 === 1 ? 4 : 2);
-                areaSum += coeff * Math.abs(yTop - yBottom);
+                areaSum += coeff * Math.abs(top - bot);
 
                 let volIntegrand = 0;
                 if (axis === 'x') {
-                    volIntegrand = Math.abs(yTop * yTop - yBottom * yBottom);
+                    volIntegrand = Math.abs(top * top - bot * bot);
                 } else {
-                    volIntegrand = Math.abs(x) * Math.abs(yTop - yBottom);
+                    volIntegrand = Math.abs(x) * Math.abs(top - bot);
                 }
                 volSum += coeff * volIntegrand;
             }
@@ -545,7 +463,7 @@
             return k1 === 1 ? `${sign}${h1}` : `${sign}${h1}/${k1}`;
         }
 
-        function updateSlice(a, b, axis, useG, useH) {
+        function updateSlice(a, b, axis, useG) {
             if (sliceMesh) {
                 scene.remove(sliceMesh);
                 if (sliceMesh.geometry) sliceMesh.geometry.dispose();
@@ -556,10 +474,14 @@
 
             const t = parseFloat(sliceSlider.value) / 100;
             const x = a + (b - a) * t;
-            const bounds = getBoundsAtX(x, useG, useH);
-            if (!bounds) return;
+            const y1 = evaluateExpr(compiledFunc, x);
+            if (isNaN(y1)) return;
+            const y2 = useG ? evaluateExpr(compiledGFunc, x) : 0;
+            if (useG && isNaN(y2)) return;
 
-            const { yTop, yBottom } = bounds;
+            const top = useG ? Math.max(y1, y2) : Math.max(y1, 0);
+            const bot = useG ? Math.min(y1, y2) : Math.min(y1, 0);
+
             sliceLabel.textContent = `断面位置 x`;
             slicePosValue.textContent = `x = ${x.toFixed(2)}`;
 
@@ -571,8 +493,8 @@
             });
 
             if (axis === 'x') {
-                const rOuter = Math.max(Math.abs(yTop), Math.abs(yBottom));
-                const rInner = Math.min(Math.abs(yTop), Math.abs(yBottom));
+                const rOuter = Math.max(Math.abs(top), Math.abs(bot));
+                const rInner = Math.min(Math.abs(top), Math.abs(bot));
                 const sliceArea = Math.PI * (rOuter * rOuter - rInner * rInner);
                 sliceAreaValue.textContent = `断面積 S ≈ ${sliceArea.toFixed(3)}`;
 
@@ -583,13 +505,13 @@
                 scene.add(sliceMesh);
             } else {
                 const radius = Math.abs(x);
-                const height = Math.abs(yTop - yBottom);
+                const height = Math.abs(top - bot);
                 const lateralArea = 2 * Math.PI * radius * height;
                 sliceAreaValue.textContent = `側面積 S ≈ ${lateralArea.toFixed(3)}`;
 
                 const geom = new THREE.CylinderGeometry(Math.max(0.001, radius), Math.max(0.001, radius), Math.max(0.001, height), 64, 1, true);
                 sliceMesh = new THREE.Mesh(geom, sliceMat);
-                sliceMesh.position.y = yBottom + height / 2;
+                sliceMesh.position.y = bot + height / 2;
                 scene.add(sliceMesh);
             }
         }
@@ -597,8 +519,7 @@
         function clearMeshes() {
             const objects = [
                 solidMeshOuter, solidMeshInner, wireframeMesh,
-                curveLine, gCurveLine, hCurveLine,
-                fullCurveLine, fullGCurveLine, fullHCurveLine,
+                curveLine, gCurveLine, fullCurveLine, fullGCurveLine,
                 areaMesh, sliceMesh
             ];
             objects.forEach(obj => {
@@ -609,21 +530,8 @@
                 }
             });
             solidMeshOuter = solidMeshInner = wireframeMesh = null;
-            curveLine = gCurveLine = hCurveLine = null;
-            fullCurveLine = fullGCurveLine = fullHCurveLine = null;
+            curveLine = gCurveLine = fullCurveLine = fullGCurveLine = null;
             areaMesh = sliceMesh = null;
-        }
-
-        function createThickLine(points, color, opacity = 1.0, radius = 0.022) {
-            if (points.length < 2) return null;
-            const curve = new THREE.CatmullRomCurve3(points);
-            const geom = new THREE.TubeGeometry(curve, Math.min(240, points.length * 2), radius, 6, false);
-            const mat = new THREE.MeshBasicMaterial({
-                color: color,
-                transparent: opacity < 1.0,
-                opacity: opacity
-            });
-            return new THREE.Mesh(geom, mat);
         }
 
         function updateVisualization() {
@@ -631,7 +539,7 @@
 
             const exprStr = funcInput.value.trim();
             if (!exprStr) {
-                showError('関数1 f(x) を入力してください。');
+                showError('関数1 y = f(x) を入力してください。');
                 return;
             }
             try {
@@ -646,7 +554,7 @@
             const gExprStr = gFuncInput.value.trim();
             if (useG) {
                 if (!gExprStr) {
-                    showError('関数2 g(x) を入力してください。');
+                    showError('関数2 y = g(x) を入力してください。');
                     return;
                 }
                 try {
@@ -658,23 +566,7 @@
                 }
             }
 
-            const useH = useHfuncToggle.checked;
-            const hExprStr = hFuncInput.value.trim();
-            if (useH) {
-                if (!hExprStr) {
-                    showError('関数3 h(x) を入力してください。');
-                    return;
-                }
-                try {
-                    compiledHFunc = math.compile(hExprStr);
-                    evaluateExpr(compiledHFunc, 1);
-                } catch (e) {
-                    showError('関数3 の数式が正しくありません。例: 0.5, 2-x');
-                    return;
-                }
-            }
-
-            updateBadgesAndLegend(exprStr, gExprStr, hExprStr, useG, useH);
+            updateBadgesAndLegend(exprStr, gExprStr, useG);
 
             let a, b;
             try {
@@ -694,26 +586,26 @@
             const axis = getSelectedAxis();
             const angleRad = (currentAngleDeg * Math.PI) / 180;
 
-            const steps = 100;
+            clearMeshes();
+
+            const steps = 80;
             const dx = (b - a) / steps;
-            const curveF3D = [], curveG3D = [], curveH3D = [];
+            const curveF3D = [], curveG3D = [];
             const areaPoints = [];
 
             for (let i = 0; i <= steps; i++) {
                 const x = a + i * dx;
-                const bounds = getBoundsAtX(x, useG, useH);
-                if (!bounds) continue;
+                const y1 = evaluateExpr(compiledFunc, x);
+                if (isNaN(y1)) continue;
+                const y2 = useG ? evaluateExpr(compiledGFunc, x) : 0;
+                if (useG && isNaN(y2)) continue;
 
-                areaPoints.push({ x, yTop: bounds.yTop, yBottom: bounds.yBottom });
-                curveF3D.push(new THREE.Vector3(x, bounds.y1, 0));
-                if (useG) {
-                    const y2 = evaluateExpr(compiledGFunc, x);
-                    if (!isNaN(y2)) curveG3D.push(new THREE.Vector3(x, y2, 0));
-                }
-                if (useH) {
-                    const y3 = evaluateExpr(compiledHFunc, x);
-                    if (!isNaN(y3)) curveH3D.push(new THREE.Vector3(x, y3, 0));
-                }
+                const top = useG ? Math.max(y1, y2) : Math.max(y1, 0);
+                const bot = useG ? Math.min(y1, y2) : Math.min(y1, 0);
+
+                curveF3D.push(new THREE.Vector3(x, y1, 0));
+                if (useG) curveG3D.push(new THREE.Vector3(x, y2, 0));
+                areaPoints.push({ x, top, bot });
             }
 
             if (areaPoints.length < 2) {
@@ -723,16 +615,16 @@
 
             if (areaToggle.checked) {
                 const shape = new THREE.Shape();
-                shape.moveTo(areaPoints[0].x, areaPoints[0].yTop);
-                for (let i = 1; i < areaPoints.length; i++) shape.lineTo(areaPoints[i].x, areaPoints[i].yTop);
-                for (let i = areaPoints.length - 1; i >= 0; i--) shape.lineTo(areaPoints[i].x, areaPoints[i].yBottom);
+                shape.moveTo(areaPoints[0].x, areaPoints[0].top);
+                for (let i = 1; i < areaPoints.length; i++) shape.lineTo(areaPoints[i].x, areaPoints[i].top);
+                for (let i = areaPoints.length - 1; i >= 0; i--) shape.lineTo(areaPoints[i].x, areaPoints[i].bot);
                 shape.closePath();
 
                 const areaGeom = new THREE.ShapeGeometry(shape);
                 const areaMat = new THREE.MeshBasicMaterial({
                     color: 0xfacc15,
                     transparent: true,
-                    opacity: 0.48,
+                    opacity: 0.45,
                     side: THREE.DoubleSide
                 });
                 areaMesh = new THREE.Mesh(areaGeom, areaMat);
@@ -785,8 +677,8 @@
                 return geom;
             }
 
-            const exactPtsTop = areaPoints.map(p => ({ x: p.x, y: p.yTop }));
-            const exactPtsBottom = areaPoints.map(p => ({ x: p.x, y: p.yBottom }));
+            const exactPtsTop = areaPoints.map(p => ({ x: p.x, y: p.top }));
+            const exactPtsBot = areaPoints.map(p => ({ x: p.x, y: p.bot }));
             const radialSegments = Math.max(8, Math.floor(64 * (currentAngleDeg / 360)));
             const latheGeomOuter = createExactLatheGeometry(exactPtsTop, axis, Math.max(0.001, angleRad), radialSegments);
 
@@ -796,7 +688,7 @@
                 metalness: 0.1,
                 roughness: 0.35,
                 transparent: true,
-                opacity: 0.56,
+                opacity: 0.55,
                 side: THREE.DoubleSide
             });
 
@@ -805,82 +697,79 @@
                 color: 0xffffff,
                 wireframe: true,
                 transparent: true,
-                opacity: 0.22
+                opacity: 0.2
             }));
             wireframeMesh.visible = wireframeToggle.checked;
 
             scene.add(solidMeshOuter);
             scene.add(wireframeMesh);
 
-            if (exactPtsBottom.length > 1) {
-                const latheGeomInner = createExactLatheGeometry(exactPtsBottom, axis, Math.max(0.001, angleRad), radialSegments);
+            if (useG && exactPtsBot.length > 1) {
+                const latheGeomInner = createExactLatheGeometry(exactPtsBot, axis, Math.max(0.001, angleRad), radialSegments);
                 const solidMatInner = new THREE.MeshPhysicalMaterial({
                     color: 0xc084fc,
                     metalness: 0.1,
                     roughness: 0.35,
                     transparent: true,
-                    opacity: 0.44,
+                    opacity: 0.42,
                     side: THREE.DoubleSide
                 });
                 solidMeshInner = new THREE.Mesh(latheGeomInner, solidMatInner);
                 scene.add(solidMeshInner);
             }
 
-            // 対象区間の曲線強調（実線チューブで視認性アップ）
             if (curveToggle.checked) {
-                curveLine = createThickLine(curveF3D, 0xf43f5e, 1.0, 0.032);
-                if (curveLine) scene.add(curveLine);
+                curveLine = new THREE.Line(
+                    new THREE.BufferGeometry().setFromPoints(curveF3D),
+                    new THREE.LineBasicMaterial({ color: 0xf43f5e, linewidth: 3 })
+                );
+                scene.add(curveLine);
 
                 if (useG) {
-                    gCurveLine = createThickLine(curveG3D, 0xa855f7, 1.0, 0.032);
-                    if (gCurveLine) scene.add(gCurveLine);
-                }
-                if (useH) {
-                    hCurveLine = createThickLine(curveH3D, 0xfbbf24, 1.0, 0.032);
-                    if (hCurveLine) scene.add(hCurveLine);
+                    gCurveLine = new THREE.Line(
+                        new THREE.BufferGeometry().setFromPoints(curveG3D),
+                        new THREE.LineBasicMaterial({ color: 0xa855f7, linewidth: 3 })
+                    );
+                    scene.add(gCurveLine);
                 }
             }
 
-            // グラフ全体表示（点線ではなくくっきりした実線で描画）
             if (fullGraphToggle.checked) {
                 const margin = Math.max(3, (b - a) * 1.5);
                 const xMin = Math.min(-6, a - margin);
                 const xMax = Math.max(6, b + margin);
-                const fullSteps = 220;
+                const fullSteps = 180;
                 const fullDx = (xMax - xMin) / fullSteps;
-                const fullPtsF = [], fullPtsG = [], fullPtsH = [];
+                const fullPtsF = [], fullPtsG = [];
 
                 for (let i = 0; i <= fullSteps; i++) {
                     const x = xMin + i * fullDx;
                     const y1 = evaluateExpr(compiledFunc, x);
                     if (!isNaN(y1) && Math.abs(y1) < 25) fullPtsF.push(new THREE.Vector3(x, y1, 0));
-
                     if (useG) {
                         const y2 = evaluateExpr(compiledGFunc, x);
                         if (!isNaN(y2) && Math.abs(y2) < 25) fullPtsG.push(new THREE.Vector3(x, y2, 0));
                     }
-                    if (useH) {
-                        const y3 = evaluateExpr(compiledHFunc, x);
-                        if (!isNaN(y3) && Math.abs(y3) < 25) fullPtsH.push(new THREE.Vector3(x, y3, 0));
-                    }
                 }
 
-                fullCurveLine = createThickLine(fullPtsF, 0xfb7185, 0.85, 0.018);
-                if (fullCurveLine) scene.add(fullCurveLine);
+                fullCurveLine = new THREE.Line(
+                    new THREE.BufferGeometry().setFromPoints(fullPtsF),
+                    new THREE.LineBasicMaterial({ color: 0xfb7185, transparent: true, opacity: 0.85 })
+                );
+                scene.add(fullCurveLine);
 
                 if (useG) {
-                    fullGCurveLine = createThickLine(fullPtsG, 0xc084fc, 0.85, 0.018);
-                    if (fullGCurveLine) scene.add(fullGCurveLine);
-                }
-                if (useH) {
-                    fullHCurveLine = createThickLine(fullPtsH, 0xfcd34d, 0.85, 0.018);
-                    if (fullHCurveLine) scene.add(fullHCurveLine);
+                    fullGCurveLine = new THREE.Line(
+                        new THREE.BufferGeometry().setFromPoints(fullPtsG),
+                        new THREE.LineBasicMaterial({ color: 0xc084fc, transparent: true, opacity: 0.85 })
+                    );
+                    scene.add(fullGCurveLine);
                 }
             }
 
-            updateSlice(a, b, axis, useG, useH);
+            updateSlice(a, b, axis, useG);
 
-            const { totalArea, totalVolume, piCoeff } = calculateIntegrals(a, b, axis, useG, useH);
+            const { totalArea, totalVolume, piCoeff } = calculateIntegrals(a, b, axis, useG);
             const areaFrac = toFraction(totalArea);
             if (areaFrac !== null) {
                 areaValue.textContent = areaFrac;
@@ -930,18 +819,11 @@
         }
 
         funcInput.addEventListener('input', updateVisualization);
-        gFuncInput.addEventListener('input', updateVisualization);
-        hFuncInput.addEventListener('input', updateVisualization);
-
         useGfuncToggle.addEventListener('change', () => {
             gFuncContainer.classList.toggle('hidden', !useGfuncToggle.checked);
             updateVisualization();
         });
-        useHfuncToggle.addEventListener('change', () => {
-            hFuncContainer.classList.toggle('hidden', !useHfuncToggle.checked);
-            updateVisualization();
-        });
-
+        gFuncInput.addEventListener('input', updateVisualization);
         inputA.addEventListener('input', updateVisualization);
         inputB.addEventListener('input', updateVisualization);
         axisRadios.forEach(r => r.addEventListener('change', updateVisualization));
@@ -975,16 +857,9 @@
             btn.addEventListener('click', () => {
                 funcInput.value = btn.dataset.func;
                 gFuncInput.value = btn.dataset.g || '0';
-                hFuncInput.value = btn.dataset.h || '0';
-
                 const useG = btn.dataset.useG === 'true';
                 useGfuncToggle.checked = useG;
                 gFuncContainer.classList.toggle('hidden', !useG);
-
-                const useH = btn.dataset.useH === 'true';
-                useHfuncToggle.checked = useH;
-                hFuncContainer.classList.toggle('hidden', !useH);
-
                 inputA.value = btn.dataset.a;
                 inputB.value = btn.dataset.b;
                 updateVisualization();
