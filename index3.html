@@ -581,7 +581,7 @@
             const sign = val < 0 ? "-" : "";
             const absVal = Math.abs(val);
 
-            if (Math.abs(absVal - Math.round(absVal)) < 1e-5) {
+            if (Math.abs(absVal - Math.round(absVal)) < 1e-6) {
                 return sign + Math.round(absVal).toString();
             }
 
@@ -610,14 +610,14 @@
             return null;
         }
 
-        function toContinuedFraction(val, maxDenominator = 120, tolerance = 1e-3) {
+        function toContinuedFraction(val, maxDenominator = 120, tolerance = 1e-4) {
             if (!Number.isFinite(val)) return null;
             if (Math.abs(val) < 1e-7) return "0";
 
             const sign = val < 0 ? "-" : "";
             const absVal = Math.abs(val);
 
-            if (Math.abs(absVal - Math.round(absVal)) < 1e-5) {
+            if (Math.abs(absVal - Math.round(absVal)) < 1e-6) {
                 return sign + Math.round(absVal).toString();
             }
 
@@ -644,19 +644,6 @@
 
                 h2 = h1; h1 = h;
                 k2 = k1; k1 = k;
-            }
-
-            if (bestNum === null || bestDen === null) {
-                for (let d = 2; d <= Math.min(maxDenominator, 60); d++) {
-                    const n = Math.round(absVal * d);
-                    if (n <= 0) continue;
-                    const err = Math.abs(absVal - n / d);
-                    if (err < bestErr) {
-                        bestErr = err;
-                        bestNum = n;
-                        bestDen = d;
-                    }
-                }
             }
 
             if (bestNum === null || bestDen === null) return null;
@@ -709,12 +696,12 @@
             }
 
             const piSq = Math.PI * Math.PI;
-            for (let den = 1; den <= 6; den++) {
-                for (let k = -6; k <= 6; k++) {
+            for (let den = 1; den <= 12; den++) {
+                for (let k = -12; k <= 12; k++) {
                     if (k === 0) continue;
                     const kVal = k / den;
                     const rem = value - kVal * piSq;
-                    const mFrac = toFraction(rem, 1e-5, 16);
+                    const mFrac = toFraction(rem, 1e-5, 24);
                     if (mFrac !== null) {
                         const kTerm = formatLinearTerm(kVal, "π^2");
                         const parts = [{ text: kTerm }];
@@ -821,7 +808,7 @@
                 };
             }
 
-            const approxFrac = toContinuedFraction(totalArea, 120, 1e-3);
+            const approxFrac = toContinuedFraction(totalArea, 120, 2e-4);
             if (approxFrac !== null) {
                 return {
                     main: approxFrac,
@@ -854,7 +841,7 @@
                 return { main: mainStr, sub: `≈ ${totalVolume.toFixed(4)}` };
             }
 
-            const coeffFrac = toContinuedFraction(piCoeff, 120, 1e-3);
+            const coeffFrac = toContinuedFraction(piCoeff, 120, 2e-4);
             if (coeffFrac !== null) {
                 if (coeffFrac === "1") return { main: "π", sub: `≈ ${totalVolume.toFixed(4)}` };
                 if (coeffFrac === "-1") return { main: "-π", sub: `≈ ${totalVolume.toFixed(4)}` };
