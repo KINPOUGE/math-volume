@@ -72,16 +72,11 @@
             </div>
 
             <div class="bg-slate-800/60 border border-slate-700/80 rounded-lg p-2.5 text-[11px] text-slate-300 leading-relaxed">
-                <span class="font-semibold text-sky-300">使える書き方の例：</span>
-                三角 <code class="text-rose-300">sin(x)</code> <code class="text-rose-300">cos(x)</code> <code class="text-rose-300">tan(x)</code> ／
-                対数 <code class="text-purple-300">log(x)</code> <code class="text-purple-300">ln(x)</code> ／
-                ネイピア数 <code class="text-emerald-300">exp(x)</code> <code class="text-emerald-300">e^x</code> ／
-                分数 <code class="text-amber-300">1/x</code> ／
-                無理 <code class="text-cyan-300">sqrt(x)</code> <code class="text-cyan-300">cbrt(x)</code>
+                <span class="font-semibold text-sky-300">使える文字・式の例：</span>
+                範囲にも <code class="text-sky-300">e</code> <code class="text-sky-300">π</code>（<code class="text-sky-300">pi</code>） <code class="text-sky-300">log(2)</code> <code class="text-sky-300">ln(2)</code> <code class="text-sky-300">pi/2</code> などが使えます。
             </div>
 
             <div class="space-y-2.5">
-                <!-- 関数1 f(x) -->
                 <div class="space-y-1 bg-slate-800/40 p-2.5 rounded-lg border border-rose-500/30">
                     <div class="flex items-center justify-between">
                         <label for="funcInput" class="text-xs font-medium text-slate-200 flex items-center gap-1.5">
@@ -98,7 +93,6 @@
                     </div>
                 </div>
 
-                <!-- 関数2 g(x) -->
                 <div class="space-y-1 bg-slate-800/40 p-2.5 rounded-lg border border-purple-500/30">
                     <div class="flex items-center justify-between">
                         <label class="flex items-center gap-1.5 cursor-pointer text-xs font-medium text-slate-200">
@@ -106,7 +100,7 @@
                             <span>関数2 <span class="text-purple-400 font-mono">g(x)</span></span>
                         </label>
                         <div class="flex items-center gap-2">
-                            <span id="badgeG" class="text-[10px] font-mono bg-purple-500/20 text-purple-300 px-1.5 py-0.5 rounded max-w-[120px] truncate">g(x) = log(x)</span>
+                            <span id="badgeG" class="text-[10px] font-mono bg-purple-500/20 text-purple-300 px-1.5 py-0.5 rounded max-w-[120px] truncate">g(x) = 1/x</span>
                             <div class="relative inline-block w-8 align-middle select-none transition duration-200 ease-in">
                                 <input type="checkbox" id="useGfuncToggle" checked class="toggle-checkbox absolute block w-4 h-4 rounded-full bg-white border-4 appearance-none cursor-pointer transition-all duration-200" style="top:0; left:0;"/>
                                 <label for="useGfuncToggle" class="toggle-label block overflow-hidden h-4 rounded-full bg-slate-700 cursor-pointer transition-colors duration-200"></label>
@@ -115,13 +109,12 @@
                     </div>
                     <div id="gFuncContainer" class="relative pt-0.5">
                         <span class="absolute left-3 top-2 text-slate-400 font-mono text-sm">y =</span>
-                        <input type="text" id="gFuncInput" value="log(x)"
+                        <input type="text" id="gFuncInput" value="1/x"
                             class="w-full bg-slate-800 border border-slate-600 rounded-lg pl-11 pr-3 py-1.5 text-sm font-mono text-white focus:outline-none focus:border-purple-400 transition"
-                            placeholder="例: log(x), sqrt(x), 1/x">
+                            placeholder="例: 1/x, log(x), sqrt(x)">
                     </div>
                 </div>
 
-                <!-- 関数3 h(x) -->
                 <div class="space-y-1 bg-slate-800/40 p-2.5 rounded-lg border border-amber-500/30">
                     <div class="flex items-center justify-between">
                         <label class="flex items-center gap-1.5 cursor-pointer text-xs font-medium text-slate-200">
@@ -129,7 +122,7 @@
                             <span>関数3 <span class="text-amber-300 font-mono">h(x)</span>（3本目）</span>
                         </label>
                         <div class="flex items-center gap-2">
-                            <span id="badgeH" class="text-[10px] font-mono bg-amber-500/20 text-amber-200 px-1.5 py-0.5 rounded max-w-[110px] truncate hidden">h(x) = sqrt(x)</span>
+                            <span id="badgeH" class="text-[10px] font-mono bg-amber-500/20 text-amber-200 px-1.5 py-0.5 rounded max-w-[110px] truncate hidden">h(x) = 0</span>
                             <div class="relative inline-block w-8 align-middle select-none transition duration-200 ease-in">
                                 <input type="checkbox" id="useHfuncToggle" class="toggle-checkbox absolute block w-4 h-4 rounded-full bg-white border-4 appearance-none cursor-pointer transition-all duration-200" style="top:0; left:0;"/>
                                 <label for="useHfuncToggle" class="toggle-label block overflow-hidden h-4 rounded-full bg-slate-700 cursor-pointer transition-colors duration-200"></label>
@@ -138,31 +131,32 @@
                     </div>
                     <div id="hFuncContainer" class="relative pt-0.5 hidden">
                         <span class="absolute left-3 top-2 text-slate-400 font-mono text-sm">y =</span>
-                        <input type="text" id="hFuncInput" value="sqrt(x)"
+                        <input type="text" id="hFuncInput" value="0"
                             class="w-full bg-slate-800 border border-slate-600 rounded-lg pl-11 pr-3 py-1.5 text-sm font-mono text-white focus:outline-none focus:border-amber-400 transition"
-                            placeholder="例: sqrt(x), cos(x), 1/x">
+                            placeholder="例: 0, sqrt(x), cos(x)">
                     </div>
                 </div>
 
-                <!-- プリセット（三角・対数・e・分数・無理を同時確認） -->
                 <div class="flex flex-wrap gap-1.5 pt-0.5">
-                    <button class="preset-btn text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-1 rounded border border-slate-700 transition font-mono" data-func="exp(x)" data-g="log(x)" data-h="sqrt(x)" data-use-g="true" data-use-h="true" data-a="0.5" data-b="2">3種: e^x, log, √x</button>
-                    <button class="preset-btn text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-1 rounded border border-slate-700 transition font-mono" data-func="sin(x)+1.5" data-g="1/x" data-h="sqrt(x)" data-use-g="true" data-use-h="true" data-a="0.5" data-b="2.5">3種: sin+1.5, 1/x, √x</button>
-                    <button class="preset-btn text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-1 rounded border border-slate-700 transition font-mono" data-func="cos(x)+1.2" data-g="exp(-x)" data-h="0.2" data-use-g="true" data-use-h="true" data-a="0" data-b="1.5">3種: cos+1.2, e^-x, 0.2</button>
-                    <button class="preset-btn text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-1 rounded border border-slate-700 transition font-mono" data-func="1/x" data-g="sqrt(x)" data-h="0" data-use-g="true" data-use-h="false" data-a="0.5" data-b="2">2種: 1/x と √x</button>
+                    <button class="preset-btn text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-1 rounded border border-slate-700 transition font-mono" data-func="exp(x)" data-g="0" data-h="0" data-use-g="false" data-use-h="false" data-a="0" data-b="1">e^x (0..1)</button>
+                    <button class="preset-btn text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-1 rounded border border-slate-700 transition font-mono" data-func="1/x" data-g="0" data-h="0" data-use-g="false" data-use-h="false" data-a="1" data-b="e">1/x (1..e)</button>
+                    <button class="preset-btn text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-1 rounded border border-slate-700 transition font-mono" data-func="sin(x)" data-g="0" data-h="0" data-use-g="false" data-use-h="false" data-a="0" data-b="π">sin(x) (0..π)</button>
+                    <button class="preset-btn text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-1 rounded border border-slate-700 transition font-mono" data-func="exp(x)" data-g="1/x" data-h="sqrt(x)" data-use-g="true" data-use-h="true" data-a="log(2)" data-b="e">範囲: log(2)..e</button>
                 </div>
             </div>
 
             <div class="grid grid-cols-2 gap-3">
                 <div>
-                    <label for="inputA" class="block text-xs font-medium text-slate-400 mb-1">下端 a (xの開始)</label>
-                    <input type="text" id="inputA" value="0.5"
+                    <label for="inputA" class="block text-xs font-medium text-slate-400 mb-1">下端 a (例: 0, e, log(2))</label>
+                    <input type="text" id="inputA" value="0"
                         class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-1.5 text-sm font-mono text-white focus:outline-none focus:border-sky-400">
+                    <div id="evalAHint" class="text-[10px] font-mono text-slate-400 mt-0.5">= 0</div>
                 </div>
                 <div>
-                    <label for="inputB" class="block text-xs font-medium text-slate-400 mb-1">上端 b (xの終了)</label>
-                    <input type="text" id="inputB" value="2"
+                    <label for="inputB" class="block text-xs font-medium text-slate-400 mb-1">上端 b (例: 1, e, π)</label>
+                    <input type="text" id="inputB" value="1"
                         class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-1.5 text-sm font-mono text-white focus:outline-none focus:border-sky-400">
+                    <div id="evalBHint" class="text-[10px] font-mono text-slate-400 mt-0.5">= 1</div>
                 </div>
             </div>
 
@@ -189,15 +183,15 @@
                     <div class="flex items-center justify-between mb-0.5">
                         <span class="text-[11px] font-medium text-amber-300">平面の面積 (S)</span>
                     </div>
-                    <div class="text-lg font-bold font-mono text-white tracking-tight" id="areaValue">0</div>
-                    <div class="text-[10px] font-mono text-slate-400 mt-0.5" id="areaDecValue">≈ 0.0000</div>
+                    <div class="text-base font-bold font-mono text-white tracking-tight break-words" id="areaValue">0</div>
+                    <div class="text-[10px] font-mono text-slate-400 mt-0.5 break-words" id="areaDecValue">≈ 0.0000</div>
                 </div>
                 <div class="bg-gradient-to-br from-slate-800 to-slate-800/60 p-3 rounded-xl border border-sky-500/30 shadow-inner">
                     <div class="flex items-center justify-between mb-0.5">
                         <span class="text-[11px] font-medium text-sky-300">体積 (V)</span>
                     </div>
-                    <div class="text-lg font-bold font-mono text-white tracking-tight" id="volumeValue">0</div>
-                    <div class="text-[10px] font-mono text-sky-400 mt-0.5" id="volumePiValue">≈ 0.0000</div>
+                    <div class="text-base font-bold font-mono text-white tracking-tight break-words" id="volumeValue">0</div>
+                    <div class="text-[10px] font-mono text-sky-400 mt-0.5 break-words" id="volumePiValue">≈ 0.0000</div>
                 </div>
             </div>
 
@@ -279,11 +273,11 @@
             </div>
             <div id="legendG" class="flex items-center gap-2 font-mono text-[11px]">
                 <span class="w-3 h-1 rounded bg-purple-500 inline-block"></span>
-                <span>g(x) = log(x)</span>
+                <span>g(x) = 1/x</span>
             </div>
             <div id="legendH" class="hidden flex items-center gap-2 font-mono text-[11px]">
                 <span class="w-3 h-1 rounded bg-amber-400 inline-block"></span>
-                <span>h(x) = sqrt(x)</span>
+                <span>h(x) = 0</span>
             </div>
         </div>
 
@@ -326,6 +320,8 @@
 
         const inputA = document.getElementById('inputA');
         const inputB = document.getElementById('inputB');
+        const evalAHint = document.getElementById('evalAHint');
+        const evalBHint = document.getElementById('evalBHint');
         const axisRadios = document.getElementsByName('axis');
         const angleSlider = document.getElementById('angleSlider');
         const angleValue = document.getElementById('angleValue');
@@ -350,18 +346,49 @@
         const errorMessage = document.getElementById('errorMessage');
         const resetCameraBtn = document.getElementById('resetCameraBtn');
 
-        // ln(x) などの表記を mathjs 向けに正規化
+        // π, ln, 暗黙の掛け算（2e, 2pi, e^x など）を mathjs 向けに正規化
         function normalizeMathExpression(raw) {
             let s = String(raw).trim();
-            // ln(...) -> log(...)（自然対数）
+            // 全角記号の半角化
+            s = s.replace(/π/g, 'pi')
+                 .replace(/＋/g, '+')
+                 .replace(/－/g, '-')
+                 .replace(/＊/g, '*')
+                 .replace(/／/g, '/')
+                 .replace(/（/g, '(')
+                 .replace(/）/g, ')');
+            // ln(...) -> log(...)
             s = s.replace(/\bln\s*\(/gi, 'log(');
-            // e^... や e^(...) はそのまま math.e として評価可能
+            // 数字の直後に pi や e や ( や関数名が続く場合の掛け算補完（例: 2pi -> 2*pi, 2e -> 2*e, 2log(2) -> 2*log(2)）
+            s = s.replace(/(\d+(?:\.\d+)?)\s*(pi|e|log|exp|sin|cos|tan|sqrt|cbrt|\()/gi, (m, num, next) => {
+                // 1e5 のような指数表記の e は保護
+                if (/^\d+(?:\.\d+)?e$/i.test(m)) return m;
+                return `${num}*${next}`;
+            });
             return s;
         }
 
+        function parseBoundValue(raw) {
+            const trimmed = String(raw).trim();
+            if (!trimmed) return { ok: false, val: NaN };
+            // 打ちかけの記号（例: "-", "+", ".", "log", "log(", "pi/" など）は評価途中として扱う
+            if (/^[+\-.]$/.test(trimmed) || /(log|ln|exp|sin|cos|tan|sqrt|cbrt)\s*\($/i.test(trimmed) || /[+\-*/^]$/.test(trimmed)) {
+                return { ok: false, val: NaN, incomplete: true };
+            }
+            try {
+                const normalized = normalizeMathExpression(trimmed);
+                const val = math.evaluate(normalized, { e: Math.E, pi: Math.PI });
+                if (typeof val === 'number' && Number.isFinite(val) && Math.abs(val) < 1e6) {
+                    return { ok: true, val };
+                }
+                return { ok: false, val: NaN };
+            } catch (e) {
+                return { ok: false, val: NaN, incomplete: true };
+            }
+        }
+
         function compileExpression(raw) {
-            const normalized = normalizeMathExpression(raw);
-            return math.compile(normalized);
+            return math.compile(normalizeMathExpression(raw));
         }
 
         function initThree() {
@@ -440,7 +467,7 @@
         function evaluateExpr(compiled, x) {
             if (!compiled) return NaN;
             try {
-                const val = compiled.evaluate({ x: x, e: Math.E });
+                const val = compiled.evaluate({ x: x, e: Math.E, pi: Math.PI });
                 if (typeof val !== 'number' || !Number.isFinite(val)) return NaN;
                 if (Math.abs(val) > 1e5) return NaN;
                 return val;
@@ -543,6 +570,16 @@
             return { totalArea, totalVolume, piCoeff };
         }
 
+        function gcd(a, b) {
+            let x = Math.abs(a), y = Math.abs(b);
+            while (y !== 0) {
+                const t = x % y;
+                x = y;
+                y = t;
+            }
+            return x || 1;
+        }
+
         function toFraction(val, tolerance = 1e-4, maxDenominator = 120) {
             if (!Number.isFinite(val)) return null;
             if (Math.abs(val) < 1e-7) return "0";
@@ -590,27 +627,172 @@
             return k1 === 1 ? `${sign}${h1}` : `${sign}${h1}/${k1}`;
         }
 
-        function gcd(a, b) {
-            let x = Math.abs(a), y = Math.abs(b);
-            while (y !== 0) {
-                const t = x % y;
-                x = y;
-                y = t;
+        function formatLinearTerm(coeff, symbolLabel) {
+            if (!Number.isFinite(coeff) || Math.abs(coeff) < 1e-6) return "";
+            const frac = toFraction(coeff, 1e-4, 48);
+            const termStr = frac !== null ? frac : coeff.toFixed(3);
+            if (termStr === "1") return symbolLabel;
+            if (termStr === "-1") return `-${symbolLabel}`;
+            if (termStr.includes("/")) {
+                const neg = termStr.startsWith("-");
+                const body = neg ? termStr.slice(1) : termStr;
+                const [num, den] = body.split("/");
+                const numPart = num === "1" ? symbolLabel : `${num}${symbolLabel}`;
+                return `${neg ? "-" : ""}(${numPart})/${den}`;
             }
-            return x || 1;
+            return `${termStr}${symbolLabel}`;
         }
 
-        function formatPiVolume(piCoeff) {
-            if (!Number.isFinite(piCoeff)) return `${piCoeff.toFixed(3)} π`;
-            if (Math.abs(piCoeff) < 1e-7) return "0";
+        function combineSymbolicTerms(terms) {
+            const nonEmpty = terms.filter(t => t && t.text);
+            if (nonEmpty.length === 0) return null;
+            let out = "";
+            nonEmpty.forEach((t, idx) => {
+                let body = t.text;
+                let neg = body.startsWith("-");
+                if (neg) body = body.slice(1);
+                if (idx === 0) {
+                    out += (neg ? "-" : "") + body;
+                } else {
+                    out += (neg ? " - " : " + ") + body;
+                }
+            });
+            return out;
+        }
 
-            const frac = toFraction(piCoeff);
-            if (frac === null) {
-                return `${piCoeff.toFixed(3)} π`;
+        function detectSymbolicExpression(value, a, b) {
+            if (!Number.isFinite(value)) return null;
+            if (Math.abs(value) < 1e-7) return "0";
+
+            const directFrac = toFraction(value, 1e-5, 120);
+            if (directFrac !== null) {
+                return directFrac;
             }
-            if (frac === "1") return "π";
-            if (frac === "-1") return "-π";
-            return `${frac} π`;
+
+            const piRatio = value / Math.PI;
+            const piFrac = toFraction(piRatio, 1e-4, 60);
+            if (piFrac !== null && Math.abs(piFrac * Math.PI - value) < 1e-3 * Math.max(1, Math.abs(value))) {
+                if (piFrac === "1") return "π";
+                if (piFrac === "-1") return "-π";
+                return `${piFrac} π`;
+            }
+
+            const eCandidates = [
+                { val: Math.E, label: "e" },
+                { val: Math.E * Math.E, label: "e^2" },
+                { val: 1 / Math.E, label: "e⁻¹" },
+                { val: Math.exp(-2), label: "e⁻²" }
+            ];
+            for (const cand of eCandidates) {
+                for (let den = 1; den <= 12; den++) {
+                    for (let k = -12; k <= 12; k++) {
+                        if (k === 0) continue;
+                        const kVal = k / den;
+                        const rem = value - kVal * cand.val;
+                        const mFrac = toFraction(rem, 1e-4, 24);
+                        if (mFrac !== null) {
+                            const kTerm = formatLinearTerm(kVal, cand.label);
+                            const parts = [{ text: kTerm }];
+                            if (mFrac !== "0") parts.push({ text: mFrac });
+                            const combined = combineSymbolicTerms(parts);
+                            if (combined) return combined;
+                        }
+                    }
+                }
+            }
+
+            const logCandidates = [
+                { val: Math.log(2), label: "log 2" },
+                { val: Math.log(3), label: "log 3" },
+                { val: Math.log(5), label: "log 5" },
+                { val: Math.log(Math.abs(b / a) || 2), label: `log(${toFraction(Math.abs(b / a)) || "b/a"})` }
+            ];
+            for (const cand of logCandidates) {
+                if (!Number.isFinite(cand.val) || Math.abs(cand.val) < 1e-6) continue;
+                for (let den = 1; den <= 12; den++) {
+                    for (let k = -12; k <= 12; k++) {
+                        if (k === 0) continue;
+                        const kVal = k / den;
+                        const rem = value - kVal * cand.val;
+                        const mFrac = toFraction(rem, 1e-4, 24);
+                        if (mFrac !== null) {
+                            const kTerm = formatLinearTerm(kVal, cand.label);
+                            const parts = [{ text: kTerm }];
+                            if (mFrac !== "0") parts.push({ text: mFrac });
+                            const combined = combineSymbolicTerms(parts);
+                            if (combined) return combined;
+                        }
+                    }
+                }
+            }
+
+            const trigCandidates = [
+                { val: Math.sin(1), label: "sin 1" },
+                { val: Math.cos(1), label: "cos 1" },
+                { val: Math.sin(a), label: `sin(${toFraction(a) || a.toFixed(2)})` },
+                { val: Math.cos(a), label: `cos(${toFraction(a) || a.toFixed(2)})` },
+                { val: Math.sin(b), label: `sin(${toFraction(b) || b.toFixed(2)})` },
+                { val: Math.cos(b), label: `cos(${toFraction(b) || b.toFixed(2)})` }
+            ];
+            for (const cand of trigCandidates) {
+                if (!Number.isFinite(cand.val) || Math.abs(cand.val) < 1e-6) continue;
+                for (let den = 1; den <= 8; den++) {
+                    for (let k = -8; k <= 8; k++) {
+                        if (k === 0) continue;
+                        const kVal = k / den;
+                        const rem = value - kVal * cand.val;
+                        const mFrac = toFraction(rem, 1e-4, 16);
+                        if (mFrac !== null) {
+                            const kTerm = formatLinearTerm(kVal, cand.label);
+                            const parts = [{ text: kTerm }];
+                            if (mFrac !== "0") parts.push({ text: mFrac });
+                            const combined = combineSymbolicTerms(parts);
+                            if (combined) return combined;
+                        }
+                    }
+                }
+            }
+
+            return null;
+        }
+
+        function formatAreaDisplay(totalArea, a, b) {
+            const sym = detectSymbolicExpression(totalArea, a, b);
+            if (sym !== null) {
+                return {
+                    main: sym,
+                    sub: `≈ ${totalArea.toFixed(4)}`
+                };
+            }
+            return {
+                main: totalArea.toFixed(4),
+                sub: `∫(上-下) dx`
+            };
+        }
+
+        function formatVolumeDisplay(totalVolume, piCoeff, a, b) {
+            if (Math.abs(totalVolume) < 1e-7) {
+                return { main: "0", sub: "≈ 0.0000" };
+            }
+
+            const piCoeffSym = detectSymbolicExpression(piCoeff, a, b);
+            if (piCoeffSym !== null) {
+                if (piCoeffSym === "1") return { main: "π", sub: `≈ ${totalVolume.toFixed(4)}` };
+                if (piCoeffSym === "-1") return { main: "-π", sub: `≈ ${totalVolume.toFixed(4)}` };
+                const needsParens = piCoeffSym.includes(" + ") || piCoeffSym.includes(" - ");
+                const mainStr = needsParens ? `(${piCoeffSym}) π` : `${piCoeffSym} π`;
+                return { main: mainStr, sub: `≈ ${totalVolume.toFixed(4)}` };
+            }
+
+            const volSym = detectSymbolicExpression(totalVolume, a, b);
+            if (volSym !== null) {
+                return { main: volSym, sub: `≈ ${totalVolume.toFixed(4)}` };
+            }
+
+            return {
+                main: `${piCoeff.toFixed(3)} π`,
+                sub: `≈ ${totalVolume.toFixed(4)}`
+            };
         }
 
         function updateSlice(a, b, axis, useG, useH) {
@@ -784,15 +966,21 @@
 
             updateBadgesAndLegend(exprStr, gExprStr, hExprStr, useG, useH);
 
-            let a, b;
-            try {
-                a = math.evaluate(normalizeMathExpression(inputA.value), { e: Math.E });
-                b = math.evaluate(normalizeMathExpression(inputB.value), { e: Math.E });
-                if (typeof a !== 'number' || typeof b !== 'number' || !Number.isFinite(a) || !Number.isFinite(b)) throw new Error();
-            } catch (e) {
-                showError('積分区間 a, b には有効な数値を入力してください。');
+            const parsedA = parseBoundValue(inputA.value);
+            const parsedB = parseBoundValue(inputB.value);
+
+            evalAHint.textContent = parsedA.ok ? `≈ ${parsedA.val.toFixed(4)}` : (parsedA.incomplete ? '入力中...' : '無効');
+            evalBHint.textContent = parsedB.ok ? `≈ ${parsedB.val.toFixed(4)}` : (parsedB.incomplete ? '入力中...' : '無効');
+
+            if (!parsedA.ok || !parsedB.ok) {
+                if (!parsedA.incomplete && !parsedB.incomplete) {
+                    showError('積分区間 a, b には数字、e、π、log(...) などの有効な値を入力してください。');
+                }
                 return;
             }
+
+            const a = parsedA.val;
+            const b = parsedB.val;
 
             if (a >= b) {
                 showError('下端 a は上端 b より小さい値にしてください。');
@@ -941,17 +1129,14 @@
             updateSlice(a, b, axis, useG, useH);
 
             const { totalArea, totalVolume, piCoeff } = calculateIntegrals(a, b, axis, useG, useH);
-            const areaFrac = toFraction(totalArea);
-            if (areaFrac !== null) {
-                areaValue.textContent = areaFrac;
-                areaDecValue.textContent = `≈ ${totalArea.toFixed(4)}`;
-            } else {
-                areaValue.textContent = totalArea.toFixed(4);
-                areaDecValue.textContent = `∫(上-下) dx`;
-            }
 
-            volumeValue.textContent = formatPiVolume(piCoeff);
-            volumePiValue.textContent = `≈ ${totalVolume.toFixed(4)}`;
+            const areaDisp = formatAreaDisplay(totalArea, a, b);
+            areaValue.textContent = areaDisp.main;
+            areaDecValue.textContent = areaDisp.sub;
+
+            const volDisp = formatVolumeDisplay(totalVolume, piCoeff, a, b);
+            volumeValue.textContent = volDisp.main;
+            volumePiValue.textContent = volDisp.sub;
         }
 
         function animate() {
