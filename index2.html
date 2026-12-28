@@ -141,7 +141,7 @@
                     <button class="preset-btn text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-1 rounded border border-slate-700 transition font-mono" data-func="exp(x)" data-g="0" data-h="0" data-use-g="false" data-use-h="false" data-a="0" data-b="1">e^x (0..1)</button>
                     <button class="preset-btn text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-1 rounded border border-slate-700 transition font-mono" data-func="1/x" data-g="0" data-h="0" data-use-g="false" data-use-h="false" data-a="1" data-b="e">1/x (1..e)</button>
                     <button class="preset-btn text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-1 rounded border border-slate-700 transition font-mono" data-func="sin(x)" data-g="0" data-h="0" data-use-g="false" data-use-h="false" data-a="0" data-b="2pi">sin(x) (0..2π)</button>
-                    <button class="preset-btn text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-1 rounded border border-slate-700 transition font-mono" data-func="exp(x)" data-g="1/x" data-h="sqrt(x)" data-use-g="true" data-use-h="true" data-a="log(2)" data-b="e">範囲: log(2)..e</button>
+                    <button class="preset-btn text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-1 rounded border border-slate-700 transition font-mono" data-func="(2-sqrt(x))^2" data-g="0" data-h="0" data-use-g="false" data-use-h="false" data-a="0" data-b="4">(2-√x)^2 (0..4)</button>
                 </div>
             </div>
 
@@ -532,7 +532,7 @@
         }
 
         function calculateIntegrals(a, b, axis, useG, useH) {
-            const n = 240;
+            const n = 1200;
             const h = (b - a) / n;
             let areaSum = 0;
             let volSum = 0;
@@ -574,7 +574,7 @@
             return x || 1;
         }
 
-        function toFraction(val, tolerance = 1e-4, maxDenominator = 120) {
+        function toFraction(val, tolerance = 1e-6, maxDenominator = 120) {
             if (!Number.isFinite(val)) return null;
             if (Math.abs(val) < 1e-7) return "0";
 
@@ -607,23 +607,12 @@
                 return den === 1 ? `${sign}${num}` : `${sign}${num}/${den}`;
             }
 
-            let h1 = 1, h2 = 0, k1 = 0, k2 = 1;
-            let b = absVal;
-            do {
-                let a = Math.floor(b);
-                let aux = h1; h1 = a * h1 + h2; h2 = aux;
-                aux = k1; k1 = a * k1 + k2; k2 = aux;
-                if (Math.abs(b - a) < 1e-12) break;
-                b = 1 / (b - a);
-            } while (Math.abs(absVal - h1 / k1) > absVal * 1e-5 && k1 < 1000);
-
-            if (k1 > 1000 || Math.abs(absVal - h1 / k1) > 1e-4) return null;
-            return k1 === 1 ? `${sign}${h1}` : `${sign}${h1}/${k1}`;
+            return null;
         }
 
         function formatLinearTerm(coeff, symbolLabel) {
             if (!Number.isFinite(coeff) || Math.abs(coeff) < 1e-6) return "";
-            const frac = toFraction(coeff, 1e-4, 48);
+            const frac = toFraction(coeff, 1e-5, 48);
             const termStr = frac !== null ? frac : coeff.toFixed(3);
             if (termStr === "1") return symbolLabel;
             if (termStr === "-1") return `-${symbolLabel}`;
@@ -658,19 +647,18 @@
             if (!Number.isFinite(value)) return null;
             if (Math.abs(value) < 1e-7) return "0";
 
-            const directFrac = toFraction(value, 1e-5, 120);
+            const directFrac = toFraction(value, 1e-6, 120);
             if (directFrac !== null) {
                 return directFrac;
             }
 
-            // π^2 の線形結合（例: π^2, 2π^2, π^2/2, π^2 + c）を π の近似分数より先に確認
             const piSq = Math.PI * Math.PI;
             for (let den = 1; den <= 12; den++) {
                 for (let k = -12; k <= 12; k++) {
                     if (k === 0) continue;
                     const kVal = k / den;
                     const rem = value - kVal * piSq;
-                    const mFrac = toFraction(rem, 1e-4, 24);
+                    const mFrac = toFraction(rem, 1e-5, 24);
                     if (mFrac !== null) {
                         const kTerm = formatLinearTerm(kVal, "π^2");
                         const parts = [{ text: kTerm }];
@@ -681,10 +669,9 @@
                 }
             }
 
-            // π の定数倍（例: π, 2π, π/2, 2/3 π）
             const piRatio = value / Math.PI;
-            const piFrac = toFraction(piRatio, 1e-4, 60);
-            if (piFrac !== null && Math.abs(piFrac * Math.PI - value) < 1e-3 * Math.max(1, Math.abs(value))) {
+            const piFrac = toFraction(piRatio, 1e-5, 60);
+            if (piFrac !== null && Math.abs(piFrac * Math.PI - value) < 1e-4 * Math.max(1, Math.abs(value))) {
                 if (piFrac === "1") return "π";
                 if (piFrac === "-1") return "-π";
                 return `${piFrac} π`;
@@ -702,7 +689,7 @@
                         if (k === 0) continue;
                         const kVal = k / den;
                         const rem = value - kVal * cand.val;
-                        const mFrac = toFraction(rem, 1e-4, 24);
+                        const mFrac = toFraction(rem, 1e-5, 24);
                         if (mFrac !== null) {
                             const kTerm = formatLinearTerm(kVal, cand.label);
                             const parts = [{ text: kTerm }];
@@ -727,7 +714,7 @@
                         if (k === 0) continue;
                         const kVal = k / den;
                         const rem = value - kVal * cand.val;
-                        const mFrac = toFraction(rem, 1e-4, 24);
+                        const mFrac = toFraction(rem, 1e-5, 24);
                         if (mFrac !== null) {
                             const kTerm = formatLinearTerm(kVal, cand.label);
                             const parts = [{ text: kTerm }];
@@ -754,7 +741,7 @@
                         if (k === 0) continue;
                         const kVal = k / den;
                         const rem = value - kVal * cand.val;
-                        const mFrac = toFraction(rem, 1e-4, 16);
+                        const mFrac = toFraction(rem, 1e-5, 16);
                         if (mFrac !== null) {
                             const kTerm = formatLinearTerm(kVal, cand.label);
                             const parts = [{ text: kTerm }];
@@ -788,13 +775,11 @@
                 return { main: "0", sub: "≈ 0.0000" };
             }
 
-            // まず総体積（totalVolume）が π^2 などの記号式に当てはまるか確認
             const volSym = detectSymbolicExpression(totalVolume, a, b);
             if (volSym !== null && volSym.includes("π^2")) {
                 return { main: volSym, sub: `≈ ${totalVolume.toFixed(4)}` };
             }
 
-            // 次に π をくくり出した係数（piCoeff）で確認
             const piCoeffSym = detectSymbolicExpression(piCoeff, a, b);
             if (piCoeffSym !== null) {
                 if (piCoeffSym === "1") return { main: "π", sub: `≈ ${totalVolume.toFixed(4)}` };
@@ -809,7 +794,7 @@
             }
 
             return {
-                main: `${piCoeff.toFixed(3)} π`,
+                main: `${piCoeff.toFixed(4)} π`,
                 sub: `≈ ${totalVolume.toFixed(4)}`
             };
         }
