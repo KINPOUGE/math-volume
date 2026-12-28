@@ -140,7 +140,7 @@
                 <div class="flex flex-wrap gap-1.5 pt-0.5">
                     <button class="preset-btn text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-1 rounded border border-slate-700 transition font-mono" data-func="exp(x)" data-g="0" data-h="0" data-use-g="false" data-use-h="false" data-a="0" data-b="1">e^x (0..1)</button>
                     <button class="preset-btn text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-1 rounded border border-slate-700 transition font-mono" data-func="1/x" data-g="0" data-h="0" data-use-g="false" data-use-h="false" data-a="1" data-b="e">1/x (1..e)</button>
-                    <button class="preset-btn text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-1 rounded border border-slate-700 transition font-mono" data-func="sin(x)" data-g="0" data-h="0" data-use-g="false" data-use-h="false" data-a="0" data-b="π">sin(x) (0..π)</button>
+                    <button class="preset-btn text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-1 rounded border border-slate-700 transition font-mono" data-func="sin(x)" data-g="0" data-h="0" data-use-g="false" data-use-h="false" data-a="0" data-b="2pi">sin(x) (0..2π)</button>
                     <button class="preset-btn text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-1 rounded border border-slate-700 transition font-mono" data-func="exp(x)" data-g="1/x" data-h="sqrt(x)" data-use-g="true" data-use-h="true" data-a="log(2)" data-b="e">範囲: log(2)..e</button>
                 </div>
             </div>
@@ -346,10 +346,8 @@
         const errorMessage = document.getElementById('errorMessage');
         const resetCameraBtn = document.getElementById('resetCameraBtn');
 
-        // π, ln, 暗黙の掛け算（2e, 2pi, e^x など）を mathjs 向けに正規化
         function normalizeMathExpression(raw) {
             let s = String(raw).trim();
-            // 全角記号の半角化
             s = s.replace(/π/g, 'pi')
                  .replace(/＋/g, '+')
                  .replace(/－/g, '-')
@@ -357,11 +355,8 @@
                  .replace(/／/g, '/')
                  .replace(/（/g, '(')
                  .replace(/）/g, ')');
-            // ln(...) -> log(...)
             s = s.replace(/\bln\s*\(/gi, 'log(');
-            // 数字の直後に pi や e や ( や関数名が続く場合の掛け算補完（例: 2pi -> 2*pi, 2e -> 2*e, 2log(2) -> 2*log(2)）
             s = s.replace(/(\d+(?:\.\d+)?)\s*(pi|e|log|exp|sin|cos|tan|sqrt|cbrt|\()/gi, (m, num, next) => {
-                // 1e5 のような指数表記の e は保護
                 if (/^\d+(?:\.\d+)?e$/i.test(m)) return m;
                 return `${num}*${next}`;
             });
@@ -371,7 +366,6 @@
         function parseBoundValue(raw) {
             const trimmed = String(raw).trim();
             if (!trimmed) return { ok: false, val: NaN };
-            // 打ちかけの記号（例: "-", "+", ".", "log", "log(", "pi/" など）は評価途中として扱う
             if (/^[+\-.]$/.test(trimmed) || /(log|ln|exp|sin|cos|tan|sqrt|cbrt)\s*\($/i.test(trimmed) || /[+\-*/^]$/.test(trimmed)) {
                 return { ok: false, val: NaN, incomplete: true };
             }
@@ -669,6 +663,25 @@
                 return directFrac;
             }
 
+            // π^2 の線形結合（例: π^2, 2π^2, π^2/2, π^2 + c）を π の近似分数より先に確認
+            const piSq = Math.PI * Math.PI;
+            for (let den = 1; den <= 12; den++) {
+                for (let k = -12; k <= 12; k++) {
+                    if (k === 0) continue;
+                    const kVal = k / den;
+                    const rem = value - kVal * piSq;
+                    const mFrac = toFraction(rem, 1e-4, 24);
+                    if (mFrac !== null) {
+                        const kTerm = formatLinearTerm(kVal, "π^2");
+                        const parts = [{ text: kTerm }];
+                        if (mFrac !== "0") parts.push({ text: mFrac });
+                        const combined = combineSymbolicTerms(parts);
+                        if (combined) return combined;
+                    }
+                }
+            }
+
+            // π の定数倍（例: π, 2π, π/2, 2/3 π）
             const piRatio = value / Math.PI;
             const piFrac = toFraction(piRatio, 1e-4, 60);
             if (piFrac !== null && Math.abs(piFrac * Math.PI - value) < 1e-3 * Math.max(1, Math.abs(value))) {
@@ -775,6 +788,13 @@
                 return { main: "0", sub: "≈ 0.0000" };
             }
 
+            // まず総体積（totalVolume）が π^2 などの記号式に当てはまるか確認
+            const volSym = detectSymbolicExpression(totalVolume, a, b);
+            if (volSym !== null && volSym.includes("π^2")) {
+                return { main: volSym, sub: `≈ ${totalVolume.toFixed(4)}` };
+            }
+
+            // 次に π をくくり出した係数（piCoeff）で確認
             const piCoeffSym = detectSymbolicExpression(piCoeff, a, b);
             if (piCoeffSym !== null) {
                 if (piCoeffSym === "1") return { main: "π", sub: `≈ ${totalVolume.toFixed(4)}` };
@@ -784,7 +804,6 @@
                 return { main: mainStr, sub: `≈ ${totalVolume.toFixed(4)}` };
             }
 
-            const volSym = detectSymbolicExpression(totalVolume, a, b);
             if (volSym !== null) {
                 return { main: volSym, sub: `≈ ${totalVolume.toFixed(4)}` };
             }
