@@ -356,12 +356,10 @@
                  .replace(/）/g, ')')
                  .replace(/＝/g, '=');
             s = s.replace(/\bln\s*\(/gi, 'log(');
-            // 数字の直後の変数・関数・カッコに * を補う
             s = s.replace(/(\d+(?:\.\d+)?)\s*(x|y|pi|e|log|exp|sin|cos|tan|sqrt|cbrt|\()/gi, (m, num, next) => {
                 if (/^\d+(?:\.\d+)?e$/i.test(m)) return m;
                 return `${num}*${next}`;
             });
-            // ) の直後の変数・関数・( に * を補う（例: sqrt(3)x → sqrt(3)*x）
             s = s.replace(/\)\s*(x|y|pi|e|log|exp|sin|cos|tan|sqrt|cbrt|\()/gi, ')*$1');
             return s;
         }
@@ -372,7 +370,15 @@
                 return { mode: 'y_expr', compiled: math.compile(normalized) };
             }
 
-            const parts = normalized.split('=');
+            let sign = 1;
+            let working = normalized;
+            const signMatch = working.match(/^(.*?)\s*([+-])\s*$/);
+            if (signMatch && signMatch[1].includes('=')) {
+                sign = signMatch[2] === '-' ? -1 : 1;
+                working = signMatch[1].trim();
+            }
+
+            const parts = working.split('=');
             if (parts.length !== 2) {
                 throw new Error('等号は1つだけ使ってください');
             }
@@ -382,7 +388,6 @@
                 throw new Error('等号の両辺を入力してください');
             }
 
-            // y = ... または ... = y の形
             if (/^y$/i.test(lhs)) {
                 return { mode: 'y_expr', compiled: math.compile(rhs) };
             }
@@ -390,33 +395,37 @@
                 return { mode: 'y_expr', compiled: math.compile(lhs) };
             }
 
-            // 円・楕円など y^2 を含む方程式（末尾の + / - で上側・下側を指定可）
-            let sign = 1;
-            let eqExpr = `(${lhs}) - (${rhs})`;
-            const signMatch = normalized.match(/^(.*?)\s*([+-])\s*$/);
-            if (signMatch && signMatch[1].includes('=')) {
-                sign = signMatch[2] === '-' ? -1 : 1;
-                const p2 = signMatch[1].split('=');
-                eqExpr = `(${p2[0].trim()}) - (${p2[1].trim()})`;
-            }
+            const compiledLhs = math.compile(lhs);
+            const compiledRhs = math.compile(rhs);
 
-            // y を含む式を x を保ったまま y=0 と y=1 に代入して y^2 の係数を求める
-            const exprY0 = eqExpr.replace(/\by\b/g, '(0)');
-            const exprY1 = eqExpr.replace(/\by\b/g, '(1)');
-            const c0 = math.compile(exprY0);
-            const c1 = math.compile(exprY1);
+            const evalDiff = (x, y) => {
+                const scope = { x, y, e: Math.E, pi: Math.PI };
+                const vL = compiledLhs.evaluate(scope);
+                const vR = compiledRhs.evaluate(scope);
+                if (typeof vL !== 'number' || typeof vR !== 'number') return NaN;
+                if (!Number.isFinite(vL) || !Number.isFinite(vR)) return NaN;
+                return vL - vR;
+            };
 
-            // A(x)*y^2 + B(x) = 0  →  y^2 = -B(x) / A(x)
-            const ySqExpr = `-(${exprY0}) / ((${exprY1}) - (${exprY0}))`;
-            const ySqCompiled = math.compile(ySqExpr);
+            const getCoeffs = (x) => {
+                const fm1 = evalDiff(x, -1);
+                const f0 = evalDiff(x, 0);
+                const f1 = evalDiff(x, 1);
+                if (!Number.isFinite(fm1) || !Number.isFinite(f0) || !Number.isFinite(f1)) {
+                    return null;
+                }
+                const c = f0;
+                const a = 0.5 * (f1 + fm1) - c;
+                const b = 0.5 * (f1 - fm1);
+                return { a, b, c };
+            };
 
-            // 念のためテスト評価（x=0.5 付近で y^2 の係数 A が 0 でないか確認）
-            const aTest = c1.evaluate({ x: 0.5, e: Math.E, pi: Math.PI }) - c0.evaluate({ x: 0.5, e: Math.E, pi: Math.PI });
-            if (typeof aTest !== 'number' || !Number.isFinite(aTest) || Math.abs(aTest) < 1e-9) {
+            const testCoeffs = getCoeffs(0) ?? getCoeffs(0.5);
+            if (!testCoeffs || Math.abs(testCoeffs.a) < 1e-9) {
                 throw new Error('対応していない方程式の形です。例: x^2, x^2 + y^2 = 2^2');
             }
 
-            return { mode: 'y_sq', compiled: ySqCompiled, sign };
+            return { mode: 'implicit_quad', getCoeffs, sign };
         }
 
         function parseBoundValue(raw) {
@@ -585,18 +594,32 @@
         }
 
         function evaluateModelAtX(model, x) {
-            if (!model || !model.compiled) return NaN;
+            if (!model) return NaN;
             try {
-                const rawVal = model.compiled.evaluate({ x: x, e: Math.E, pi: Math.PI });
-                if (typeof rawVal !== 'number' || !Number.isFinite(rawVal)) return NaN;
-                if (model.mode === 'y_sq') {
-                    if (rawVal < 0) return NaN;
-                    const y = model.sign * Math.sqrt(rawVal);
+                if (model.mode === 'y_expr') {
+                    if (!model.compiled) return NaN;
+                    const rawVal = model.compiled.evaluate({ x: x, e: Math.E, pi: Math.PI });
+                    if (typeof rawVal !== 'number' || !Number.isFinite(rawVal)) return NaN;
+                    if (Math.abs(rawVal) > 1e5) return NaN;
+                    return rawVal;
+                }
+
+                if (model.mode === 'implicit_quad') {
+                    const coeffs = model.getCoeffs(x);
+                    if (!coeffs) return NaN;
+                    const { a, b, c } = coeffs;
+                    if (Math.abs(a) < 1e-9) return NaN;
+
+                    const disc = b * b - 4 * a * c;
+                    if (disc < 0) return NaN;
+                    const yCenter = -b / (2 * a);
+                    const yOffset = Math.sqrt(disc) / (2 * Math.abs(a));
+                    const y = yCenter + model.sign * yOffset;
                     if (!Number.isFinite(y) || Math.abs(y) > 1e5) return NaN;
                     return y;
                 }
-                if (Math.abs(rawVal) > 1e5) return NaN;
-                return rawVal;
+
+                return NaN;
             } catch (e) {
                 return NaN;
             }
