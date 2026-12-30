@@ -244,6 +244,17 @@
         <p id="result-description" class="text-xs sm:text-sm text-slate-200 leading-relaxed text-left bg-black/25 rounded-2xl p-4 border border-white/10"></p>
       </div>
 
+      <!-- 成田昭次さんが出た時だけ下部に表示される「次へ進む」ボタン -->
+      <div id="secret-next-area" class="hidden space-y-3">
+        <button
+          id="next-video-btn"
+          type="button"
+          class="w-full py-4 px-6 rounded-2xl font-bold text-base sm:text-lg bg-gradient-to-r from-amber-400 via-yellow-400 to-orange-500 text-slate-950 hover:brightness-110 active:scale-[0.99] transition shadow-lg shadow-amber-400/30 cursor-pointer"
+        >
+          次へ進む →
+        </button>
+      </div>
+
       <button
         id="retry-btn"
         type="button"
@@ -252,11 +263,46 @@
         もう一度診断する
       </button>
     </section>
+
+    <!-- 動画再生画面 -->
+    <section id="video-screen" class="hidden text-center space-y-5 py-2">
+      <div class="space-y-1">
+        <p class="text-xs font-bold tracking-widest uppercase text-amber-300">SPECIAL CLIP</p>
+        <h2 class="text-xl sm:text-2xl font-black text-white">特別ムービー</h2>
+      </div>
+
+      <div class="rounded-2xl overflow-hidden bg-black border border-white/15 shadow-xl">
+        <video
+          id="special-video"
+          src="video_1.mov"
+          controls
+          playsinline
+          class="w-full max-h-[65vh] mx-auto bg-black"
+        ></video>
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-3">
+        <button
+          id="back-to-result-btn"
+          type="button"
+          class="flex-1 py-3.5 px-5 rounded-2xl font-bold text-sm sm:text-base bg-white/15 hover:bg-white/25 border border-white/20 text-white transition cursor-pointer"
+        >
+          ← 結果画面に戻る
+        </button>
+        <button
+          id="video-retry-btn"
+          type="button"
+          class="flex-1 py-3.5 px-5 rounded-2xl font-bold text-sm sm:text-base bg-amber-400/20 hover:bg-amber-400/30 border border-amber-300/40 text-amber-200 transition cursor-pointer"
+        >
+          最初からやり直す
+        </button>
+      </div>
+    </section>
   </main>
 
   <script>
     /**
-     * 全15問の中に、特別条件の4問と指定の6問を散りばめて配置しています。
+     * 全15問の中に、特別条件の4問と指定の質問を散りばめて配置しています。
      * 特別条件：
      *  1. 福田サザエには共感できる → 'no'（いいえ）
      *  2. 歌舞伎系の顔は好きか → 'yes'（はい）
@@ -321,8 +367,8 @@
       },
       {
         id: 'q10',
-        text: 'エンゲル係数よりも、家族の栄養を守りたい？',
-        subtext: '食生活や暮らしの優先順位をイメージ',
+        text: 'エンゲル係数を下げることは、国民の生活を豊かにすることにつながると思いますか？',
+        subtext: '直感で「はい」か「いいえ」を選択',
         specialAnswer: null
       },
       {
@@ -883,11 +929,17 @@
     const questionScreen = document.getElementById('question-screen');
     const loadingScreen = document.getElementById('loading-screen');
     const resultScreen = document.getElementById('result-screen');
+    const videoScreen = document.getElementById('video-screen');
 
     const startBtn = document.getElementById('start-btn');
     const resetTopBtn = document.getElementById('reset-top-btn');
     const retryBtn = document.getElementById('retry-btn');
     const backBtn = document.getElementById('back-btn');
+    const secretNextArea = document.getElementById('secret-next-area');
+    const nextVideoBtn = document.getElementById('next-video-btn');
+    const specialVideo = document.getElementById('special-video');
+    const backToResultBtn = document.getElementById('back-to-result-btn');
+    const videoRetryBtn = document.getElementById('video-retry-btn');
 
     const stepLabel = document.getElementById('step-label');
     const progressPercent = document.getElementById('progress-percent');
@@ -913,8 +965,17 @@
 
     const TOTAL_STEPS = QUESTIONS.length + 1; // 15問 + 性別選択 = 16ステップ
 
+    function stopAndResetVideo() {
+      if (!specialVideo) return;
+      specialVideo.pause();
+      specialVideo.currentTime = 0;
+    }
+
     function showScreen(target) {
-      [startScreen, questionScreen, loadingScreen, resultScreen].forEach((el) => {
+      if (target !== videoScreen) {
+        stopAndResetVideo();
+      }
+      [startScreen, questionScreen, loadingScreen, resultScreen, videoScreen].forEach((el) => {
         el.classList.add('hidden');
       });
       target.classList.remove('hidden');
@@ -1045,14 +1106,18 @@
       resultName.classList.add('animate-pop-in');
 
       if (data.isSecret) {
+        secretNextArea.classList.remove('hidden');
         resultCard.classList.add('animate-card-shake');
         launchConfetti();
+      } else {
+        secretNextArea.classList.add('hidden');
       }
     }
 
     function resetQuiz() {
       currentStep = 0;
       Object.keys(answers).forEach((k) => delete answers[k]);
+      secretNextArea.classList.add('hidden');
       confettiContainer.innerHTML = '';
       showScreen(startScreen);
     }
@@ -1082,6 +1147,17 @@
       }
     });
 
+    nextVideoBtn.addEventListener('click', () => {
+      showScreen(videoScreen);
+      specialVideo.currentTime = 0;
+      specialVideo.play().catch(() => {});
+    });
+
+    backToResultBtn.addEventListener('click', () => {
+      showScreen(resultScreen);
+    });
+
+    videoRetryBtn.addEventListener('click', resetQuiz);
     resetTopBtn.addEventListener('click', resetQuiz);
     retryBtn.addEventListener('click', resetQuiz);
   </script>
