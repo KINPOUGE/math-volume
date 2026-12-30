@@ -73,7 +73,7 @@
 
             <div class="bg-slate-800/60 border border-slate-700/80 rounded-lg p-2.5 text-[11px] text-slate-300 leading-relaxed">
                 <span class="font-semibold text-sky-300">書き方の例：</span>
-                <code class="text-sky-300">x^2</code>、<code class="text-sky-300">x^2 + y^2 = 2^2</code>（<code class="text-sky-300">a</code> は半径、正側/負側は <code class="text-sky-300">+</code> / <code class="text-sky-300">-</code> 指定可）のように書けます。
+                <code class="text-sky-300">x^2</code>、<code class="text-sky-300">y=sqrt(3)x</code>、<code class="text-sky-300">x^2 + y^2 = 2^2</code>（正側/負側は末尾に <code class="text-sky-300">+</code> / <code class="text-sky-300">-</code> 指定可）のように書けます。
             </div>
 
             <div class="space-y-2.5">
@@ -109,7 +109,7 @@
                     <div id="gFuncContainer" class="pt-0.5">
                         <input type="text" id="gFuncInput" value="x"
                             class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-1.5 text-sm font-mono text-white focus:outline-none focus:border-purple-400 transition"
-                            placeholder="例: x, 1/x, x^2 + y^2 = 1^2">
+                            placeholder="例: x, y=sqrt(3)x, x^2 + y^2 = 1^2">
                     </div>
                 </div>
 
@@ -356,10 +356,13 @@
                  .replace(/）/g, ')')
                  .replace(/＝/g, '=');
             s = s.replace(/\bln\s*\(/gi, 'log(');
-            s = s.replace(/(\d+(?:\.\d+)?)\s*(pi|e|log|exp|sin|cos|tan|sqrt|cbrt|\()/gi, (m, num, next) => {
+            // 数字の直後の変数・関数・カッコに * を補う
+            s = s.replace(/(\d+(?:\.\d+)?)\s*(x|y|pi|e|log|exp|sin|cos|tan|sqrt|cbrt|\()/gi, (m, num, next) => {
                 if (/^\d+(?:\.\d+)?e$/i.test(m)) return m;
                 return `${num}*${next}`;
             });
+            // ) の直後の変数・関数・( に * を補う（例: sqrt(3)x → sqrt(3)*x）
+            s = s.replace(/\)\s*(x|y|pi|e|log|exp|sin|cos|tan|sqrt|cbrt|\()/gi, ')*$1');
             return s;
         }
 
@@ -379,7 +382,7 @@
                 throw new Error('等号の両辺を入力してください');
             }
 
-            // y = ... の形
+            // y = ... または ... = y の形
             if (/^y$/i.test(lhs)) {
                 return { mode: 'y_expr', compiled: math.compile(rhs) };
             }
@@ -387,36 +390,33 @@
                 return { mode: 'y_expr', compiled: math.compile(lhs) };
             }
 
-            // x^2 + y^2 = r^2 などの円の方程式（符号指定 optional: + または -）
+            // 円・楕円など y^2 を含む方程式（末尾の + / - で上側・下側を指定可）
             let sign = 1;
             let eqExpr = `(${lhs}) - (${rhs})`;
-            const signMatch = eqExpr.match(/^(.*?)\s*([+-])\s*$/);
-            if (signMatch) {
+            const signMatch = normalized.match(/^(.*?)\s*([+-])\s*$/);
+            if (signMatch && signMatch[1].includes('=')) {
                 sign = signMatch[2] === '-' ? -1 : 1;
-                eqExpr = signMatch[1].trim();
+                const p2 = signMatch[1].split('=');
+                eqExpr = `(${p2[0].trim()}) - (${p2[1].trim()})`;
             }
 
-            // eqExpr = A * y^2 + B を y について解く
-            // x に対して y^2 = -B / A
-            const diffExpr = `(${eqExpr}) - (y^2)`;
-            const cZero = math.evaluate(normalizeMathExpression(diffExpr.replace(/\by\b/g, '(0)')), { x: 1, e: Math.E, pi: Math.PI });
-            const cOne = math.evaluate(normalizeMathExpression(diffExpr.replace(/\by\b/g, '(1)')), { x: 1, e: Math.E, pi: Math.PI });
-            const cMinusOne = math.evaluate(normalizeMathExpression(diffExpr.replace(/\by\b/g, '(-1)')), { x: 1, e: Math.E, pi: Math.PI });
+            // y を含む式を x を保ったまま y=0 と y=1 に代入して y^2 の係数を求める
+            const exprY0 = eqExpr.replace(/\by\b/g, '(0)');
+            const exprY1 = eqExpr.replace(/\by\b/g, '(1)');
+            const c0 = math.compile(exprY0);
+            const c1 = math.compile(exprY1);
 
-            if (
-                typeof cZero === 'number' && Number.isFinite(cZero) &&
-                typeof cOne === 'number' && Number.isFinite(cOne) &&
-                typeof cMinusOne === 'number' && Number.isFinite(cMinusOne) &&
-                Math.abs((cOne - cZero) - (cMinusOne - cZero)) < 1e-6
-            ) {
-                const coeffY2 = cOne - cZero;
-                if (Math.abs(coeffY2) > 1e-9) {
-                    const ySqCompiled = math.compile(`-(${cZero}) / (${coeffY2})`);
-                    return { mode: 'y_sq', compiled: ySqCompiled, sign };
-                }
+            // A(x)*y^2 + B(x) = 0  →  y^2 = -B(x) / A(x)
+            const ySqExpr = `-(${exprY0}) / ((${exprY1}) - (${exprY0}))`;
+            const ySqCompiled = math.compile(ySqExpr);
+
+            // 念のためテスト評価（x=0.5 付近で y^2 の係数 A が 0 でないか確認）
+            const aTest = c1.evaluate({ x: 0.5, e: Math.E, pi: Math.PI }) - c0.evaluate({ x: 0.5, e: Math.E, pi: Math.PI });
+            if (typeof aTest !== 'number' || !Number.isFinite(aTest) || Math.abs(aTest) < 1e-9) {
+                throw new Error('対応していない方程式の形です。例: x^2, x^2 + y^2 = 2^2');
             }
 
-            throw new Error('対応していない方程式の形です。例: x^2, x^2 + y^2 = 2^2');
+            return { mode: 'y_sq', compiled: ySqCompiled, sign };
         }
 
         function parseBoundValue(raw) {
@@ -1151,7 +1151,7 @@
                     compiledGFunc = compileFormulaInput(gExprStr);
                     evaluateModelAtX(compiledGFunc, 1);
                 } catch (e) {
-                    showError('式2 の書き方が正しくありません。例: x, 1/x, x^2 + y^2 = 1^2');
+                    showError('式2 の書き方が正しくありません。例: x, y=sqrt(3)x, x^2 + y^2 = 1^2');
                     return;
                 }
             }
