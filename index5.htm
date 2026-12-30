@@ -1,0 +1,1447 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数III 回転体の体積 3Dビジュアライザー</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/11.8.0/math.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/nerdamer@1.1.13/all.min.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans JP', sans-serif;
+            overflow: hidden;
+            background-color: #0f172a;
+            color: #f8fafc;
+        }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #1e293b; }
+        ::-webkit-scrollbar-thumb { background: #475569; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+        input[type=range] { -webkit-appearance: none; background: transparent; }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            background: #38bdf8;
+            cursor: pointer;
+            margin-top: -6px;
+            box-shadow: 0 0 8px rgba(56, 189, 248, 0.5);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: #334155;
+            border-radius: 2px;
+        }
+        .toggle-checkbox:checked { right: 0; border-color: #38bdf8; }
+        .toggle-checkbox:checked + .toggle-label { background-color: #0284c7; }
+        canvas { display: block; outline: none; }
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col lg:flex-row">
+
+    <aside class="w-full lg:w-96 h-[48vh] lg:h-full bg-slate-900 border-t lg:border-t-0 lg:border-r border-slate-700 flex flex-col order-2 lg:order-1 z-10 shadow-2xl">
+        <div class="p-4 border-b border-slate-800 flex items-center justify-between bg-slate-900/90 backdrop-blur">
+            <div>
+                <h1 class="text-lg font-bold text-sky-400 flex items-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 10l-2 1m0 0l-2-1m2 1v2.5M20 7l-2 1m2-1l-2-1m2 1v2.5M14 4l-2-1-2 1M4 7l2-1M4 7l2 1M4 7v2.5M12 21l-2-1m2 1l2-1m2 1v-2.5M6 18l-2-1v-2.5M18 18l2-1v-2.5"></path>
+                    </svg>
+                    回転体の体積 3D
+                </h1>
+                <p class="text-xs text-slate-400">記号積分＋数値積分・三角・対数・円 対応</p>
+            </div>
+            <button id="resetCameraBtn" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1.5 rounded-lg border border-slate-700 transition">
+                視点リセット
+            </button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-4 space-y-4">
+            <div id="errorAlert" class="hidden bg-red-500/10 border border-red-500/50 text-red-400 text-xs p-3 rounded-lg flex items-start gap-2">
+                <svg class="w-4 h-4 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+                <span id="errorMessage">エラーメッセージ</span>
+            </div>
+
+            <div class="bg-slate-800/60 border border-slate-700/80 rounded-lg p-2.5 text-[11px] text-slate-300 leading-relaxed">
+                <span class="font-semibold text-sky-300">書き方の例：</span>
+                <code class="text-sky-300">x^2</code>、<code class="text-sky-300">tan(x)+sin(x)</code>、<code class="text-sky-300">x^2 + y^2 = 4</code>（片側だけなら末尾に <code class="text-sky-300">+</code> / <code class="text-sky-300">-</code> 指定可）のように書けます。
+            </div>
+
+            <div class="space-y-2.5">
+                <div class="space-y-1 bg-slate-800/40 p-2.5 rounded-lg border border-rose-500/30">
+                    <div class="flex items-center justify-between">
+                        <label for="funcInput" class="text-xs font-medium text-slate-200 flex items-center gap-1.5">
+                            <span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span>
+                            <span>式1 <span class="text-rose-400 font-mono">F₁</span></span>
+                        </label>
+                        <span id="badgeF" class="text-[10px] font-mono bg-rose-500/20 text-rose-300 px-1.5 py-0.5 rounded max-w-[160px] truncate">x^2</span>
+                    </div>
+                    <div class="pt-0.5">
+                        <input type="text" id="funcInput" value="x^2"
+                            class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-1.5 text-sm font-mono text-white focus:outline-none focus:border-rose-400 transition"
+                            placeholder="例: x^2, tan(x)+sin(x), x^2 + y^2 = 4">
+                    </div>
+                </div>
+
+                <div class="space-y-1 bg-slate-800/40 p-2.5 rounded-lg border border-purple-500/30">
+                    <div class="flex items-center justify-between">
+                        <label class="flex items-center gap-1.5 cursor-pointer text-xs font-medium text-slate-200">
+                            <span class="w-2.5 h-2.5 rounded-full bg-purple-500 inline-block"></span>
+                            <span>式2 <span class="text-purple-400 font-mono">F₂</span></span>
+                        </label>
+                        <div class="flex items-center gap-2">
+                            <span id="badgeG" class="text-[10px] font-mono bg-purple-500/20 text-purple-300 px-1.5 py-0.5 rounded max-w-[130px] truncate">x</span>
+                            <div class="relative inline-block w-8 align-middle select-none transition duration-200 ease-in">
+                                <input type="checkbox" id="useGfuncToggle" checked class="toggle-checkbox absolute block w-4 h-4 rounded-full bg-white border-4 appearance-none cursor-pointer transition-all duration-200" style="top:0; left:0;"/>
+                                <label for="useGfuncToggle" class="toggle-label block overflow-hidden h-4 rounded-full bg-slate-700 cursor-pointer transition-colors duration-200"></label>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="gFuncContainer" class="pt-0.5">
+                        <input type="text" id="gFuncInput" value="x"
+                            class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-1.5 text-sm font-mono text-white focus:outline-none focus:border-purple-400 transition"
+                            placeholder="例: x, sin(x), y=sqrt(3)x">
+                    </div>
+                </div>
+
+                <div class="space-y-1 bg-slate-800/40 p-2.5 rounded-lg border border-amber-500/30">
+                    <div class="flex items-center justify-between">
+                        <label class="flex items-center gap-1.5 cursor-pointer text-xs font-medium text-slate-200">
+                            <span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span>
+                            <span>式3 <span class="text-amber-300 font-mono">F₃</span>（3本目）</span>
+                        </label>
+                        <div class="flex items-center gap-2">
+                            <span id="badgeH" class="text-[10px] font-mono bg-amber-500/20 text-amber-200 px-1.5 py-0.5 rounded max-w-[110px] truncate hidden">0</span>
+                            <div class="relative inline-block w-8 align-middle select-none transition duration-200 ease-in">
+                                <input type="checkbox" id="useHfuncToggle" class="toggle-checkbox absolute block w-4 h-4 rounded-full bg-white border-4 appearance-none cursor-pointer transition-all duration-200" style="top:0; left:0;"/>
+                                <label for="useHfuncToggle" class="toggle-label block overflow-hidden h-4 rounded-full bg-slate-700 cursor-pointer transition-colors duration-200"></label>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="hFuncContainer" class="pt-0.5 hidden">
+                        <input type="text" id="hFuncInput" value="0"
+                            class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-1.5 text-sm font-mono text-white focus:outline-none focus:border-amber-400 transition"
+                            placeholder="例: 0, sqrt(x), cos(x)">
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap gap-1.5 pt-0.5">
+                    <button class="preset-btn text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-1 rounded border border-slate-700 transition font-mono" data-func="x^2" data-g="x" data-h="0" data-use-g="true" data-use-h="false" data-a="0" data-b="1">x^2 & x (0..1)</button>
+                    <button class="preset-btn text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-1 rounded border border-slate-700 transition font-mono" data-func="tan(x)+sin(x)" data-g="sin(x)" data-h="0" data-use-g="true" data-use-h="false" data-a="0" data-b="pi/4">tan+sin & sin (0..π/4)</button>
+                    <button class="preset-btn text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-1 rounded border border-slate-700 transition font-mono" data-func="x^2 + y^2 = 4" data-g="0" data-h="0" data-use-g="false" data-use-h="false" data-a="-2" data-b="2">円 x^2+y^2=4</button>
+                    <button class="preset-btn text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-1 rounded border border-slate-700 transition font-mono" data-func="1/x" data-g="0" data-h="0" data-use-g="false" data-use-h="false" data-a="1" data-b="e">1/x (1..e)</button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label for="inputA" class="block text-xs font-medium text-slate-400 mb-1">下端 a (例: 0, -2, e)</label>
+                    <input type="text" id="inputA" value="0"
+                        class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-1.5 text-sm font-mono text-white focus:outline-none focus:border-sky-400">
+                    <div id="evalAHint" class="text-[10px] font-mono text-slate-400 mt-0.5">= 0</div>
+                </div>
+                <div>
+                    <label for="inputB" class="block text-xs font-medium text-slate-400 mb-1">上端 b (例: 1, 2, π/4)</label>
+                    <input type="text" id="inputB" value="1"
+                        class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-1.5 text-sm font-mono text-white focus:outline-none focus:border-sky-400">
+                    <div id="evalBHint" class="text-[10px] font-mono text-slate-400 mt-0.5">= 1</div>
+                </div>
+            </div>
+
+            <div>
+                <span class="block text-xs font-medium text-slate-400 mb-2">回転軸</span>
+                <div class="grid grid-cols-2 gap-2">
+                    <label class="cursor-pointer">
+                        <input type="radio" name="axis" value="x" class="peer sr-only" checked>
+                        <div class="text-center py-2 px-3 rounded-lg border border-slate-700 bg-slate-800 text-slate-300 text-sm font-medium peer-checked:bg-sky-500/20 peer-checked:border-sky-400 peer-checked:text-sky-300 transition">
+                            X軸のまわり
+                        </div>
+                    </label>
+                    <label class="cursor-pointer">
+                        <input type="radio" name="axis" value="y" class="peer sr-only">
+                        <div class="text-center py-2 px-3 rounded-lg border border-slate-700 bg-slate-800 text-slate-300 text-sm font-medium peer-checked:bg-emerald-500/20 peer-checked:border-emerald-400 peer-checked:text-emerald-300 transition">
+                            Y軸のまわり
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div class="bg-gradient-to-br from-slate-800 to-slate-800/60 p-3 rounded-xl border border-amber-500/30 shadow-inner">
+                    <div class="flex items-center justify-between mb-0.5">
+                        <span class="text-[11px] font-medium text-amber-300">平面の面積 (S)</span>
+                    </div>
+                    <div class="text-sm font-bold font-mono text-white tracking-tight break-words leading-snug" id="areaValue">0</div>
+                    <div class="text-[10px] font-mono text-slate-300 mt-1 break-words leading-relaxed" id="areaDecValue">≈ 0.0000</div>
+                </div>
+                <div class="bg-gradient-to-br from-slate-800 to-slate-800/60 p-3 rounded-xl border border-sky-500/30 shadow-inner">
+                    <div class="flex items-center justify-between mb-0.5">
+                        <span class="text-[11px] font-medium text-sky-300">体積 (V)</span>
+                    </div>
+                    <div class="text-sm font-bold font-mono text-white tracking-tight break-words leading-snug" id="volumeValue">0</div>
+                    <div class="text-[10px] font-mono text-sky-300 mt-1 break-words leading-relaxed" id="volumePiValue">≈ 0.0000</div>
+                </div>
+            </div>
+
+            <div class="space-y-2 bg-slate-800/40 p-3 rounded-xl border border-slate-700/70">
+                <div class="flex items-center justify-between">
+                    <label for="angleSlider" class="text-xs font-medium text-slate-300">回転角</label>
+                    <span id="angleValue" class="text-xs font-mono text-sky-400 font-bold">360°</span>
+                </div>
+                <input type="range" id="angleSlider" min="0" max="360" value="360" class="w-full">
+                <button id="playBtn" class="w-full mt-1 py-2 px-3 bg-sky-600 hover:bg-sky-500 text-white text-xs font-medium rounded-lg flex items-center justify-center gap-1.5 transition shadow">
+                    <svg id="playIcon" class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd"></path>
+                    </svg>
+                    <span id="playBtnText">0° → 360° アニメーション再生</span>
+                </button>
+            </div>
+
+            <div class="space-y-3 pt-1">
+                <span class="block text-xs font-medium text-slate-400">表示オプション</span>
+
+                <label class="flex items-center justify-between cursor-pointer">
+                    <span class="text-sm text-slate-300">平面の面積（XY平面）を表示</span>
+                    <div class="relative inline-block w-10 mr-2 align-middle select-none transition duration-200 ease-in">
+                        <input type="checkbox" id="areaToggle" checked class="toggle-checkbox absolute block w-5 h-5 rounded-full bg-white border-4 appearance-none cursor-pointer transition-all duration-200" style="top:0; left:0;"/>
+                        <label for="areaToggle" class="toggle-label block overflow-hidden h-5 rounded-full bg-slate-700 cursor-pointer transition-colors duration-200"></label>
+                    </div>
+                </label>
+
+                <label class="flex items-center justify-between cursor-pointer">
+                    <span class="text-sm text-slate-300">ワイヤーフレーム表示</span>
+                    <div class="relative inline-block w-10 mr-2 align-middle select-none transition duration-200 ease-in">
+                        <input type="checkbox" id="wireframeToggle" class="toggle-checkbox absolute block w-5 h-5 rounded-full bg-white border-4 appearance-none cursor-pointer transition-all duration-200" style="top:0; left:0;"/>
+                        <label for="wireframeToggle" class="toggle-label block overflow-hidden h-5 rounded-full bg-slate-700 cursor-pointer transition-colors duration-200"></label>
+                    </div>
+                </label>
+
+                <label class="flex items-center justify-between cursor-pointer">
+                    <span class="text-sm text-slate-300">対象区間の曲線を強調</span>
+                    <div class="relative inline-block w-10 mr-2 align-middle select-none transition duration-200 ease-in">
+                        <input type="checkbox" id="curveToggle" checked class="toggle-checkbox absolute block w-5 h-5 rounded-full bg-white border-4 appearance-none cursor-pointer transition-all duration-200" style="top:0; left:0;"/>
+                        <label for="curveToggle" class="toggle-label block overflow-hidden h-5 rounded-full bg-slate-700 cursor-pointer transition-colors duration-200"></label>
+                    </div>
+                </label>
+
+                <label class="flex items-center justify-between cursor-pointer">
+                    <span class="text-sm text-slate-300">グラフ全体も表示（くっきり実線）</span>
+                    <div class="relative inline-block w-10 mr-2 align-middle select-none transition duration-200 ease-in">
+                        <input type="checkbox" id="fullGraphToggle" checked class="toggle-checkbox absolute block w-5 h-5 rounded-full bg-white border-4 appearance-none cursor-pointer transition-all duration-200" style="top:0; left:0;"/>
+                        <label for="fullGraphToggle" class="toggle-label block overflow-hidden h-5 rounded-full bg-slate-700 cursor-pointer transition-colors duration-200"></label>
+                    </div>
+                </label>
+
+                <label class="flex items-center justify-between cursor-pointer">
+                    <span class="text-sm text-slate-300">断面（円盤）スライス表示</span>
+                    <div class="relative inline-block w-10 mr-2 align-middle select-none transition duration-200 ease-in">
+                        <input type="checkbox" id="sliceToggle" class="toggle-checkbox absolute block w-5 h-5 rounded-full bg-white border-4 appearance-none cursor-pointer transition-all duration-200" style="top:0; left:0;"/>
+                        <label for="sliceToggle" class="toggle-label block overflow-hidden h-5 rounded-full bg-slate-700 cursor-pointer transition-colors duration-200"></label>
+                    </div>
+                </label>
+
+                <div id="sliceControlPanel" class="hidden pl-3 border-l-2 border-amber-400/60 space-y-2 py-1">
+                    <div class="flex items-center justify-between">
+                        <label for="sliceSlider" class="text-xs font-medium text-amber-300" id="sliceLabel">断面位置 x</label>
+                        <span id="slicePosValue" class="text-xs font-mono text-amber-300">x = 0.00</span>
+                    </div>
+                    <input type="range" id="sliceSlider" min="0" max="100" value="50" class="w-full">
+                    <div class="text-[11px] font-mono text-slate-400" id="sliceAreaValue">断面積 S ≈ 0.000</div>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <main class="relative flex-1 h-[52vh] lg:h-full order-1 lg:order-2 bg-slate-950 overflow-hidden" id="canvas-container">
+        <div id="legendBox" class="absolute top-4 left-4 pointer-events-none bg-slate-900/80 backdrop-blur border border-slate-700/80 rounded-lg px-3 py-2 text-xs text-slate-200 space-y-1">
+            <div class="text-[10px] font-semibold text-slate-400 mb-1">グラフの凡例</div>
+            <div id="legendF" class="flex items-center gap-2 font-mono text-[11px]">
+                <span class="w-3 h-1 rounded bg-rose-500 inline-block"></span>
+                <span>x^2</span>
+            </div>
+            <div id="legendG" class="flex items-center gap-2 font-mono text-[11px]">
+                <span class="w-3 h-1 rounded bg-purple-500 inline-block"></span>
+                <span>x</span>
+            </div>
+            <div id="legendH" class="hidden flex items-center gap-2 font-mono text-[11px]">
+                <span class="w-3 h-1 rounded bg-amber-400 inline-block"></span>
+                <span>0</span>
+            </div>
+        </div>
+
+        <div class="absolute top-4 right-4 pointer-events-none bg-slate-900/70 backdrop-blur border border-slate-700/80 rounded-lg px-3 py-2 text-xs text-slate-300 space-y-1">
+            <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-red-500 inline-block"></span> X軸</div>
+            <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-green-500 inline-block"></span> Y軸</div>
+            <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-blue-500 inline-block"></span> Z軸</div>
+            <div class="pt-1 text-[10px] text-slate-400 border-t border-slate-700/80">
+                ドラッグ: 回転 / 2本指: 移動・拡大縮小
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const STORAGE_KEY = 'math_volume_3d_state_v1';
+
+        let scene, camera, renderer, controls;
+        let solidMeshOuter = null, solidMeshInner = null, wireframeMesh = null;
+        let curveLine = null, gCurveLine = null, hCurveLine = null;
+        let fullCurveLine = null, fullGCurveLine = null, fullHCurveLine = null;
+        let areaMesh = null, sliceMesh = null;
+        let extraGraphLines = [];
+
+        let isAnimating = false;
+        let currentAngleDeg = 360;
+        let compiledFunc = null, compiledGFunc = null, compiledHFunc = null;
+
+        const container = document.getElementById('canvas-container');
+        const funcInput = document.getElementById('funcInput');
+        const useGfuncToggle = document.getElementById('useGfuncToggle');
+        const gFuncContainer = document.getElementById('gFuncContainer');
+        const gFuncInput = document.getElementById('gFuncInput');
+        const useHfuncToggle = document.getElementById('useHfuncToggle');
+        const hFuncContainer = document.getElementById('hFuncContainer');
+        const hFuncInput = document.getElementById('hFuncInput');
+
+        const badgeF = document.getElementById('badgeF');
+        const badgeG = document.getElementById('badgeG');
+        const badgeH = document.getElementById('badgeH');
+        const legendF = document.getElementById('legendF');
+        const legendG = document.getElementById('legendG');
+        const legendH = document.getElementById('legendH');
+
+        const inputA = document.getElementById('inputA');
+        const inputB = document.getElementById('inputB');
+        const evalAHint = document.getElementById('evalAHint');
+        const evalBHint = document.getElementById('evalBHint');
+        const axisRadios = document.getElementsByName('axis');
+        const angleSlider = document.getElementById('angleSlider');
+        const angleValue = document.getElementById('angleValue');
+        const playBtn = document.getElementById('playBtn');
+        const playBtnText = document.getElementById('playBtnText');
+        const playIcon = document.getElementById('playIcon');
+        const areaValue = document.getElementById('areaValue');
+        const areaDecValue = document.getElementById('areaDecValue');
+        const volumeValue = document.getElementById('volumeValue');
+        const volumePiValue = document.getElementById('volumePiValue');
+        const areaToggle = document.getElementById('areaToggle');
+        const wireframeToggle = document.getElementById('wireframeToggle');
+        const curveToggle = document.getElementById('curveToggle');
+        const fullGraphToggle = document.getElementById('fullGraphToggle');
+        const sliceToggle = document.getElementById('sliceToggle');
+        const sliceControlPanel = document.getElementById('sliceControlPanel');
+        const sliceSlider = document.getElementById('sliceSlider');
+        const sliceLabel = document.getElementById('sliceLabel');
+        const slicePosValue = document.getElementById('slicePosValue');
+        const sliceAreaValue = document.getElementById('sliceAreaValue');
+        const errorAlert = document.getElementById('errorAlert');
+        const errorMessage = document.getElementById('errorMessage');
+        const resetCameraBtn = document.getElementById('resetCameraBtn');
+
+        function normalizeMathExpression(raw) {
+            let s = String(raw).trim();
+            s = s.replace(/π/g, 'pi')
+                 .replace(/＋/g, '+')
+                 .replace(/－/g, '-')
+                 .replace(/＊/g, '*')
+                 .replace(/／/g, '/')
+                 .replace(/（/g, '(')
+                 .replace(/）/g, ')')
+                 .replace(/＝/g, '=');
+            s = s.replace(/\bln\s*\(/gi, 'log(');
+            s = s.replace(/(\d+(?:\.\d+)?)\s*(x|y|pi|e|log|exp|sin|cos|tan|sqrt|cbrt|\()/gi, (m, num, next) => {
+                if (/^\d+(?:\.\d+)?e$/i.test(m)) return m;
+                return `${num}*${next}`;
+            });
+            s = s.replace(/\)\s*(x|y|pi|e|log|exp|sin|cos|tan|sqrt|cbrt|\()/gi, ')*$1');
+            return s;
+        }
+
+        function compileFormulaInput(raw) {
+            const normalized = normalizeMathExpression(raw);
+            if (!normalized.includes('=')) {
+                return { mode: 'y_expr', rawExpr: normalized, compiled: math.compile(normalized), explicitSign: false };
+            }
+
+            let sign = 1;
+            let explicitSign = false;
+            let working = normalized;
+            const signMatch = working.match(/^(.*?)\s*([+-])\s*$/);
+            if (signMatch && signMatch[1].includes('=')) {
+                sign = signMatch[2] === '-' ? -1 : 1;
+                explicitSign = true;
+                working = signMatch[1].trim();
+            }
+
+            const parts = working.split('=');
+            if (parts.length !== 2) {
+                throw new Error('等号は1つだけ使ってください');
+            }
+            const lhs = parts[0].trim();
+            const rhs = parts[1].trim();
+            if (!lhs || !rhs) {
+                throw new Error('等号の両辺を入力してください');
+            }
+
+            if (/^y$/i.test(lhs)) {
+                return { mode: 'y_expr', rawExpr: rhs, compiled: math.compile(rhs), explicitSign: false };
+            }
+            if (/^y$/i.test(rhs)) {
+                return { mode: 'y_expr', rawExpr: lhs, compiled: math.compile(lhs), explicitSign: false };
+            }
+
+            const compiledLhs = math.compile(lhs);
+            const compiledRhs = math.compile(rhs);
+
+            const evalDiff = (x, y) => {
+                const scope = { x, y, e: Math.E, pi: Math.PI };
+                const vL = compiledLhs.evaluate(scope);
+                const vR = compiledRhs.evaluate(scope);
+                if (typeof vL !== 'number' || typeof vR !== 'number') return NaN;
+                if (!Number.isFinite(vL) || !Number.isFinite(vR)) return NaN;
+                return vL - vR;
+            };
+
+            const getCoeffs = (x) => {
+                const fm1 = evalDiff(x, -1);
+                const f0 = evalDiff(x, 0);
+                const f1 = evalDiff(x, 1);
+                if (!Number.isFinite(fm1) || !Number.isFinite(f0) || !Number.isFinite(f1)) {
+                    return null;
+                }
+                const c = f0;
+                const a = 0.5 * (f1 + fm1) - c;
+                const b = 0.5 * (f1 - fm1);
+                return { a, b, c };
+            };
+
+            const testCoeffs = getCoeffs(0) ?? getCoeffs(0.5);
+            if (!testCoeffs || Math.abs(testCoeffs.a) < 1e-9) {
+                throw new Error('対応していない方程式の形です。例: x^2, x^2 + y^2 = 4');
+            }
+
+            return { mode: 'implicit_quad', rawExpr: `${lhs} - (${rhs})`, getCoeffs, sign, explicitSign };
+        }
+
+        function parseBoundValue(raw) {
+            const trimmed = String(raw).trim();
+            if (!trimmed) return { ok: false, val: NaN, expr: '' };
+            if (/^[+\-.]$/.test(trimmed) || /(log|ln|exp|sin|cos|tan|sqrt|cbrt)\s*\($/i.test(trimmed) || /[+\-*/^]$/.test(trimmed)) {
+                return { ok: false, val: NaN, incomplete: true, expr: '' };
+            }
+            try {
+                const normalized = normalizeMathExpression(trimmed);
+                const val = math.evaluate(normalized, { e: Math.E, pi: Math.PI });
+                if (typeof val === 'number' && Number.isFinite(val) && Math.abs(val) < 1e6) {
+                    return { ok: true, val, expr: normalized };
+                }
+                return { ok: false, val: NaN, expr: '' };
+            } catch (e) {
+                return { ok: false, val: NaN, incomplete: true, expr: '' };
+            }
+        }
+
+        function formatSymbolicResult(rawSymStr) {
+            if (!rawSymStr) return null;
+            let s = String(rawSymStr).trim();
+            if (!s || /integrate|undefined|NaN|Infinity/i.test(s)) return null;
+            s = s.replace(/\*/g, ' ')
+                 .replace(/\bpi\b/gi, 'π')
+                 .replace(/\blog\(/gi, 'log(')
+                 .replace(/sqrt\(([^()]+)\)/gi, '√($1)');
+            s = s.replace(/\s+/g, ' ').trim();
+            if (s.length > 70) return null;
+            return s;
+        }
+
+        function trySymbolicDefiniteIntegral(integrandExpr, aExpr, bExpr, expectedNumericVal) {
+            if (typeof nerdamer === 'undefined') return null;
+            try {
+                const cleanIntegrand = normalizeMathExpression(integrandExpr);
+                const antideriv = nerdamer(`integrate(${cleanIntegrand}, x)`).toString();
+                if (!antideriv || /integrate\(/i.test(antideriv)) return null;
+
+                const valAtB = nerdamer(antideriv, { x: bExpr }).evaluate().toString();
+                const valAtA = nerdamer(antideriv, { x: aExpr }).evaluate().toString();
+                const diffExpr = nerdamer(`simplify((${valAtB}) - (${valAtA}))`).toString();
+
+                const numCheck = math.evaluate(normalizeMathExpression(diffExpr), { e: Math.E, pi: Math.PI });
+                if (typeof numCheck !== 'number' || !Number.isFinite(numCheck)) return null;
+                if (Math.abs(numCheck - expectedNumericVal) > 1e-2) return null;
+
+                return formatSymbolicResult(diffExpr);
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function saveStateToStorage() {
+            try {
+                const state = {
+                    funcInput: funcInput.value,
+                    gFuncInput: gFuncInput.value,
+                    hFuncInput: hFuncInput.value,
+                    useGfuncToggle: useGfuncToggle.checked,
+                    useHfuncToggle: useHfuncToggle.checked,
+                    inputA: inputA.value,
+                    inputB: inputB.value,
+                    axis: getSelectedAxis(),
+                    currentAngleDeg,
+                    areaToggle: areaToggle.checked,
+                    wireframeToggle: wireframeToggle.checked,
+                    curveToggle: curveToggle.checked,
+                    fullGraphToggle: fullGraphToggle.checked,
+                    sliceToggle: sliceToggle.checked,
+                    sliceSlider: sliceSlider.value
+                };
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {}
+        }
+
+        function loadStateFromStorage() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return;
+                const s = JSON.parse(raw);
+                if (typeof s.funcInput === 'string') funcInput.value = s.funcInput;
+                if (typeof s.gFuncInput === 'string') gFuncInput.value = s.gFuncInput;
+                if (typeof s.hFuncInput === 'string') hFuncInput.value = s.hFuncInput;
+
+                if (typeof s.useGfuncToggle === 'boolean') {
+                    useGfuncToggle.checked = s.useGfuncToggle;
+                    gFuncContainer.classList.toggle('hidden', !useGfuncToggle.checked);
+                }
+                if (typeof s.useHfuncToggle === 'boolean') {
+                    useHfuncToggle.checked = s.useHfuncToggle;
+                    hFuncContainer.classList.toggle('hidden', !useHfuncToggle.checked);
+                }
+
+                if (typeof s.inputA === 'string') inputA.value = s.inputA;
+                if (typeof s.inputB === 'string') inputB.value = s.inputB;
+
+                if (s.axis === 'x' || s.axis === 'y') {
+                    for (const r of axisRadios) {
+                        r.checked = (r.value === s.axis);
+                    }
+                }
+
+                if (typeof s.currentAngleDeg === 'number' && Number.isFinite(s.currentAngleDeg)) {
+                    currentAngleDeg = Math.min(360, Math.max(0, s.currentAngleDeg));
+                    angleSlider.value = currentAngleDeg;
+                    angleValue.textContent = `${Math.round(currentAngleDeg)}°`;
+                }
+
+                if (typeof s.areaToggle === 'boolean') areaToggle.checked = s.areaToggle;
+                if (typeof s.wireframeToggle === 'boolean') wireframeToggle.checked = s.wireframeToggle;
+                if (typeof s.curveToggle === 'boolean') curveToggle.checked = s.curveToggle;
+                if (typeof s.fullGraphToggle === 'boolean') fullGraphToggle.checked = s.fullGraphToggle;
+                if (typeof s.sliceToggle === 'boolean') {
+                    sliceToggle.checked = s.sliceToggle;
+                    sliceControlPanel.classList.toggle('hidden', !sliceToggle.checked);
+                }
+                if (typeof s.sliceSlider === 'string' || typeof s.sliceSlider === 'number') {
+                    sliceSlider.value = s.sliceSlider;
+                }
+            } catch (e) {}
+        }
+
+        function initThree() {
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x0b1120);
+
+            const width = container.clientWidth || window.innerWidth;
+            const height = container.clientHeight || window.innerHeight;
+
+            camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 1000);
+            camera.position.set(8, 6, 10);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+            renderer.setSize(width, height);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            container.appendChild(renderer.domElement);
+
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+            controls.target.set(2, 0, 0);
+
+            scene.add(new THREE.AmbientLight(0xffffff, 0.9));
+            const dirLight1 = new THREE.DirectionalLight(0xffffff, 1.0);
+            dirLight1.position.set(10, 15, 10);
+            scene.add(dirLight1);
+
+            const dirLight2 = new THREE.DirectionalLight(0x38bdf8, 0.55);
+            dirLight2.position.set(-10, -5, -10);
+            scene.add(dirLight2);
+
+            scene.add(new THREE.GridHelper(20, 20, 0x334155, 0x1e293b));
+            createCustomAxes();
+            window.addEventListener('resize', onWindowResize);
+        }
+
+        function createCustomAxes() {
+            const axisLength = 10;
+            const axesGroup = new THREE.Group();
+            axesGroup.add(createAxisLine(new THREE.Vector3(-axisLength, 0, 0), new THREE.Vector3(axisLength, 0, 0), 0xef4444));
+            axesGroup.add(createAxisLine(new THREE.Vector3(0, -axisLength, 0), new THREE.Vector3(0, axisLength, 0), 0x22c55e));
+            axesGroup.add(createAxisLine(new THREE.Vector3(0, 0, -axisLength), new THREE.Vector3(0, 0, axisLength), 0x3b82f6));
+            scene.add(axesGroup);
+        }
+
+        function createAxisLine(start, end, color) {
+            const geom = new THREE.BufferGeometry().setFromPoints([start, end]);
+            const mat = new THREE.LineBasicMaterial({ color: color, linewidth: 2, opacity: 0.7, transparent: true });
+            return new THREE.Line(geom, mat);
+        }
+
+        function onWindowResize() {
+            const width = container.clientWidth || window.innerWidth;
+            const height = container.clientHeight || window.innerHeight;
+            camera.aspect = width / height;
+            camera.updateProjectionMatrix();
+            renderer.setSize(width, height);
+        }
+
+        function showError(msg) {
+            errorMessage.textContent = msg;
+            errorAlert.classList.remove('hidden');
+        }
+
+        function clearError() {
+            errorAlert.classList.add('hidden');
+        }
+
+        function getSelectedAxis() {
+            for (const r of axisRadios) {
+                if (r.checked) return r.value;
+            }
+            return 'x';
+        }
+
+        function evaluateModelAtXWithSign(model, x, forcedSign = null) {
+            if (!model) return NaN;
+            try {
+                if (model.mode === 'y_expr') {
+                    if (!model.compiled) return NaN;
+                    const rawVal = model.compiled.evaluate({ x: x, e: Math.E, pi: Math.PI });
+                    if (typeof rawVal !== 'number' || !Number.isFinite(rawVal)) return NaN;
+                    if (Math.abs(rawVal) > 1e5) return NaN;
+                    return rawVal;
+                }
+
+                if (model.mode === 'implicit_quad') {
+                    const coeffs = model.getCoeffs(x);
+                    if (!coeffs) return NaN;
+                    const { a, b, c } = coeffs;
+                    if (Math.abs(a) < 1e-9) return NaN;
+
+                    const disc = b * b - 4 * a * c;
+                    if (disc < 0) return NaN;
+                    const signToUse = forcedSign !== null ? forcedSign : model.sign;
+                    const yCenter = -b / (2 * a);
+                    const yOffset = Math.sqrt(disc) / (2 * Math.abs(a));
+                    const y = yCenter + signToUse * yOffset;
+                    if (!Number.isFinite(y) || Math.abs(y) > 1e5) return NaN;
+                    return y;
+                }
+
+                return NaN;
+            } catch (e) {
+                return NaN;
+            }
+        }
+
+        function evaluateModelAtX(model, x) {
+            return evaluateModelAtXWithSign(model, x, null);
+        }
+
+        function getModelYRangeAtX(model, x) {
+            if (!model) return [];
+            if (model.mode === 'implicit_quad' && !model.explicitSign) {
+                const yPos = evaluateModelAtXWithSign(model, x, 1);
+                const yNeg = evaluateModelAtXWithSign(model, x, -1);
+                const list = [];
+                if (Number.isFinite(yPos)) list.push(yPos);
+                if (Number.isFinite(yNeg) && Math.abs(yNeg - yPos) > 1e-9) list.push(yNeg);
+                return list;
+            }
+            const yVal = evaluateModelAtX(model, x);
+            return Number.isFinite(yVal) ? [yVal] : [];
+        }
+
+        function getBoundsAtX(x, useG, useH) {
+            const fVals = getModelYRangeAtX(compiledFunc, x);
+            if (fVals.length === 0) return null;
+
+            const vals = [...fVals];
+            if (useG) {
+                const gVals = getModelYRangeAtX(compiledGFunc, x);
+                if (gVals.length === 0) return null;
+                vals.push(...gVals);
+            }
+            if (useH) {
+                const hVals = getModelYRangeAtX(compiledHFunc, x);
+                if (hVals.length === 0) return null;
+                vals.push(...hVals);
+            }
+
+            if (!useG && !useH && compiledFunc && compiledFunc.mode === 'implicit_quad' && !compiledFunc.explicitSign) {
+                const sorted = [...vals].sort((a, b) => b - a);
+                return {
+                    y1: fVals[0],
+                    yTop: sorted[0],
+                    yBottom: sorted[sorted.length - 1]
+                };
+            }
+
+            if (vals.length === 1) {
+                return {
+                    y1: fVals[0],
+                    yTop: Math.max(vals[0], 0),
+                    yBottom: Math.min(vals[0], 0)
+                };
+            }
+
+            const sorted = [...vals].sort((a, b) => b - a);
+            return {
+                y1: fVals[0],
+                yTop: sorted[0],
+                yBottom: sorted[1]
+            };
+        }
+
+        function updateBadgesAndLegend(fStr, gStr, hStr, useG, useH) {
+            badgeF.textContent = fStr;
+            legendF.innerHTML = `<span class="w-3 h-1 rounded bg-rose-500 inline-block"></span><span>${escapeHtml(fStr)}</span>`;
+
+            if (useG) {
+                badgeG.textContent = gStr;
+                badgeG.classList.remove('hidden');
+                legendG.classList.remove('hidden');
+                legendG.innerHTML = `<span class="w-3 h-1 rounded bg-purple-500 inline-block"></span><span>${escapeHtml(gStr)}</span>`;
+            } else {
+                badgeG.classList.add('hidden');
+                legendG.classList.add('hidden');
+            }
+
+            if (useH) {
+                badgeH.textContent = hStr;
+                badgeH.classList.remove('hidden');
+                legendH.classList.remove('hidden');
+                legendH.innerHTML = `<span class="w-3 h-1 rounded bg-amber-400 inline-block"></span><span>${escapeHtml(hStr)}</span>`;
+            } else {
+                badgeH.classList.add('hidden');
+                legendH.classList.add('hidden');
+            }
+        }
+
+        function escapeHtml(str) {
+            return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        function calculateIntegrals(a, b, axis, useG, useH) {
+            const n = 8000;
+            const h = (b - a) / n;
+            let areaSum = 0;
+            let volSum = 0;
+
+            for (let i = 0; i <= n; i++) {
+                const x = a + i * h;
+                const bounds = getBoundsAtX(x, useG, useH);
+                if (!bounds) continue;
+
+                const { yTop, yBottom } = bounds;
+                const coeff = (i === 0 || i === n) ? 1 : (i % 2 === 1 ? 4 : 2);
+                areaSum += coeff * Math.abs(yTop - yBottom);
+
+                let volIntegrand = 0;
+                if (axis === 'x') {
+                    volIntegrand = Math.abs(yTop * yTop - yBottom * yBottom);
+                } else {
+                    volIntegrand = Math.abs(x) * Math.abs(yTop - yBottom);
+                }
+                volSum += coeff * volIntegrand;
+            }
+
+            const totalArea = (h / 3) * areaSum;
+            const factor = (axis === 'x') ? Math.PI : (2 * Math.PI);
+            const rawVolIntegral = (h / 3) * volSum;
+            const totalVolume = factor * rawVolIntegral;
+            const piCoeff = (axis === 'x') ? rawVolIntegral : (2 * rawVolIntegral);
+
+            return { totalArea, totalVolume, piCoeff };
+        }
+
+        function gcd(a, b) {
+            let x = Math.abs(a), y = Math.abs(b);
+            while (y !== 0) {
+                const t = x % y;
+                x = y;
+                y = t;
+            }
+            return x || 1;
+        }
+
+        function toFraction(val, tolerance = 5e-6, maxDenominator = 60) {
+            if (!Number.isFinite(val)) return null;
+            if (Math.abs(val) < 1e-6) return "0";
+
+            const sign = val < 0 ? "-" : "";
+            const absVal = Math.abs(val);
+
+            if (Math.abs(absVal - Math.round(absVal)) < 1e-5) {
+                return sign + Math.round(absVal).toString();
+            }
+
+            let bestNum = null;
+            let bestDen = null;
+            let bestErr = tolerance;
+
+            for (let d = 2; d <= maxDenominator; d++) {
+                const n = Math.round(absVal * d);
+                if (n <= 0) continue;
+                const err = Math.abs(absVal - n / d);
+                if (err < bestErr) {
+                    bestErr = err;
+                    bestNum = n;
+                    bestDen = d;
+                }
+            }
+
+            if (bestNum !== null && bestDen !== null) {
+                const g = gcd(bestNum, bestDen);
+                const num = bestNum / g;
+                const den = bestDen / g;
+                return den === 1 ? `${sign}${num}` : `${sign}${num}/${den}`;
+            }
+
+            return null;
+        }
+
+        function buildSymbolicIntegrand(a, b, axis, useG, useH) {
+            if (!compiledFunc || compiledFunc.mode !== 'y_expr') return null;
+            if (useG && (!compiledGFunc || compiledGFunc.mode !== 'y_expr')) return null;
+            if (useH && (!compiledHFunc || compiledHFunc.mode !== 'y_expr')) return null;
+
+            const midX = (a + b) * 0.5;
+            const bounds = getBoundsAtX(midX, useG, useH);
+            if (!bounds) return null;
+
+            const fExpr = compiledFunc.rawExpr;
+            const gExpr = useG ? compiledGFunc.rawExpr : null;
+            const hExpr = useH ? compiledHFunc.rawExpr : null;
+
+            if (!useG && !useH) {
+                const yMid = evaluateModelAtX(compiledFunc, midX);
+                const areaIntegrand = yMid >= 0 ? `(${fExpr})` : `-(${fExpr})`;
+                const volIntegrand = axis === 'x'
+                    ? `pi * (${fExpr})^2`
+                    : `2 * pi * abs(x) * (${yMid >= 0 ? `(${fExpr})` : `-(${fExpr})`})`;
+                return { areaIntegrand, volIntegrand };
+            }
+
+            if (useG && !useH) {
+                const yF = evaluateModelAtX(compiledFunc, midX);
+                const yG = evaluateModelAtX(compiledGFunc, midX);
+                const topExpr = yF >= yG ? `(${fExpr})` : `(${gExpr})`;
+                const botExpr = yF >= yG ? `(${gExpr})` : `(${fExpr})`;
+                const areaIntegrand = `${topExpr} - ${botExpr}`;
+                const volIntegrand = axis === 'x'
+                    ? `pi * abs((${topExpr})^2 - (${botExpr})^2)`
+                    : `2 * pi * abs(x) * (${areaIntegrand})`;
+                return { areaIntegrand, volIntegrand };
+            }
+
+            return null;
+        }
+
+        function formatAreaDisplay(totalArea, a, b, aExpr, bExpr, useG, useH) {
+            if (Math.abs(totalArea) < 1e-6) {
+                return { main: "0", sub: "≈ 0.0000" };
+            }
+            const decText = `≈ ${totalArea.toFixed(4)}`;
+
+            const symPair = buildSymbolicIntegrand(a, b, getSelectedAxis(), useG, useH);
+            if (symPair && aExpr && bExpr) {
+                const symArea = trySymbolicDefiniteIntegral(symPair.areaIntegrand, aExpr, bExpr, totalArea);
+                if (symArea) {
+                    return { main: symArea, sub: decText };
+                }
+            }
+
+            const frac = toFraction(totalArea, 5e-5, 60);
+            if (frac) {
+                return { main: frac, sub: decText };
+            }
+
+            return { main: totalArea.toFixed(4), sub: "∫(上-下) dx" };
+        }
+
+        function formatVolumeDisplay(totalVolume, piCoeff, a, b, aExpr, bExpr, useG, useH) {
+            if (Math.abs(totalVolume) < 1e-6) {
+                return { main: "0", sub: "≈ 0.0000" };
+            }
+            const decText = `≈ ${totalVolume.toFixed(4)}`;
+
+            const symPair = buildSymbolicIntegrand(a, b, getSelectedAxis(), useG, useH);
+            if (symPair && aExpr && bExpr) {
+                const symVol = trySymbolicDefiniteIntegral(symPair.volIntegrand, aExpr, bExpr, totalVolume);
+                if (symVol) {
+                    return { main: symVol, sub: decText };
+                }
+            }
+
+            const volFrac = toFraction(totalVolume, 5e-5, 60);
+            if (volFrac) {
+                return { main: volFrac, sub: decText };
+            }
+
+            const piFrac = toFraction(piCoeff, 5e-5, 36);
+            if (piFrac) {
+                const label = piFrac === "1" ? "π" : piFrac === "-1" ? "-π" : `${piFrac} π`;
+                return { main: label, sub: decText };
+            }
+
+            return { main: `${piCoeff.toFixed(4)} π`, sub: decText };
+        }
+
+        function updateSlice(a, b, axis, useG, useH) {
+            if (sliceMesh) {
+                scene.remove(sliceMesh);
+                if (sliceMesh.geometry) sliceMesh.geometry.dispose();
+                if (sliceMesh.material) sliceMesh.material.dispose();
+                sliceMesh = null;
+            }
+            if (!sliceToggle.checked) return;
+
+            const t = parseFloat(sliceSlider.value) / 100;
+            const x = a + (b - a) * t;
+            const bounds = getBoundsAtX(x, useG, useH);
+            if (!bounds) return;
+
+            const { yTop, yBottom } = bounds;
+            sliceLabel.textContent = `断面位置 x`;
+            slicePosValue.textContent = `x = ${x.toFixed(2)}`;
+
+            const sliceMat = new THREE.MeshBasicMaterial({
+                color: 0xf59e0b,
+                transparent: true,
+                opacity: 0.75,
+                side: THREE.DoubleSide
+            });
+
+            if (axis === 'x') {
+                const rOuter = Math.max(Math.abs(yTop), Math.abs(yBottom));
+                const rInner = Math.min(Math.abs(yTop), Math.abs(yBottom));
+                const sliceArea = Math.PI * (rOuter * rOuter - rInner * rInner);
+                sliceAreaValue.textContent = `断面積 S ≈ ${sliceArea.toFixed(3)}`;
+
+                const geom = new THREE.RingGeometry(Math.max(0, rInner), Math.max(0.001, rOuter), 64);
+                sliceMesh = new THREE.Mesh(geom, sliceMat);
+                sliceMesh.rotation.y = Math.PI / 2;
+                sliceMesh.position.x = x;
+                scene.add(sliceMesh);
+            } else {
+                const radius = Math.abs(x);
+                const height = Math.abs(yTop - yBottom);
+                const lateralArea = 2 * Math.PI * radius * height;
+                sliceAreaValue.textContent = `側面積 S ≈ ${lateralArea.toFixed(3)}`;
+
+                const geom = new THREE.CylinderGeometry(Math.max(0.001, radius), Math.max(0.001, radius), Math.max(0.001, height), 64, 1, true);
+                sliceMesh = new THREE.Mesh(geom, sliceMat);
+                sliceMesh.position.y = yBottom + height / 2;
+                scene.add(sliceMesh);
+            }
+        }
+
+        function clearMeshes() {
+            const objects = [
+                solidMeshOuter, solidMeshInner, wireframeMesh,
+                curveLine, gCurveLine, hCurveLine,
+                fullCurveLine, fullGCurveLine, fullHCurveLine,
+                areaMesh, sliceMesh, ...extraGraphLines
+            ];
+            objects.forEach(obj => {
+                if (obj) {
+                    scene.remove(obj);
+                    if (obj.geometry) obj.geometry.dispose();
+                    if (obj.material) obj.material.dispose();
+                }
+            });
+            solidMeshOuter = solidMeshInner = wireframeMesh = null;
+            curveLine = gCurveLine = hCurveLine = null;
+            fullCurveLine = fullGCurveLine = fullHCurveLine = null;
+            areaMesh = sliceMesh = null;
+            extraGraphLines = [];
+        }
+
+        function addGraphLine(points, color, opacity = 1.0) {
+            const line = createSolidLine(points, color, opacity);
+            if (line) {
+                scene.add(line);
+                extraGraphLines.push(line);
+            }
+            return line;
+        }
+
+        function createSolidLine(points, color, opacity = 1.0) {
+            const clean = points.filter(p => p && Number.isFinite(p.x) && Number.isFinite(p.y) && Number.isFinite(p.z));
+            if (clean.length < 2) return null;
+            const geom = new THREE.BufferGeometry().setFromPoints(clean);
+            const mat = new THREE.LineBasicMaterial({
+                color: color,
+                transparent: opacity < 1.0,
+                opacity: opacity
+            });
+            return new THREE.Line(geom, mat);
+        }
+
+        function createClosedSolidGeometry(areaPoints, axis, angleRad, segments) {
+            const n = areaPoints.length;
+            const segs = Math.max(8, segments);
+            const isFullRotation = angleRad >= Math.PI * 2 - 1e-3;
+            const verts = [];
+
+            const profile = [];
+            for (let i = 0; i < n; i++) {
+                profile.push({ x: areaPoints[i].x, y: areaPoints[i].yTop });
+            }
+            for (let i = n - 1; i >= 0; i--) {
+                profile.push({ x: areaPoints[i].x, y: areaPoints[i].yBottom });
+            }
+            const pCount = profile.length;
+
+            function ptAt(s, p) {
+                const theta = (s / segs) * angleRad;
+                const cosT = Math.cos(theta);
+                const sinT = Math.sin(theta);
+                if (axis === 'x') {
+                    return [p.x, p.y * cosT, p.y * sinT];
+                } else {
+                    return [p.x * cosT, p.y, -p.x * sinT];
+                }
+            }
+
+            function pushQuad(p00, p10, p11, p01) {
+                verts.push(
+                    p00[0], p00[1], p00[2],
+                    p10[0], p10[1], p10[2],
+                    p01[0], p01[1], p01[2],
+                    p10[0], p10[1], p10[2],
+                    p11[0], p11[1], p11[2],
+                    p01[0], p01[1], p01[2]
+                );
+            }
+
+            for (let s = 0; s < segs; s++) {
+                for (let i = 0; i < pCount; i++) {
+                    const nextI = (i + 1) % pCount;
+                    const p00 = ptAt(s, profile[i]);
+                    const p10 = ptAt(s + 1, profile[i]);
+                    const p11 = ptAt(s + 1, profile[nextI]);
+                    const p01 = ptAt(s, profile[nextI]);
+                    pushQuad(p00, p10, p11, p01);
+                }
+            }
+
+            if (!isFullRotation) {
+                for (let i = 0; i < n - 1; i++) {
+                    const sTop0 = ptAt(0, { x: areaPoints[i].x, y: areaPoints[i].yTop });
+                    const sTop1 = ptAt(0, { x: areaPoints[i + 1].x, y: areaPoints[i + 1].yTop });
+                    const sBot1 = ptAt(0, { x: areaPoints[i + 1].x, y: areaPoints[i + 1].yBottom });
+                    const sBot0 = ptAt(0, { x: areaPoints[i].x, y: areaPoints[i].yBottom });
+                    pushQuad(sTop0, sTop1, sBot1, sBot0);
+
+                    const eTop0 = ptAt(segs, { x: areaPoints[i].x, y: areaPoints[i].yTop });
+                    const eTop1 = ptAt(segs, { x: areaPoints[i + 1].x, y: areaPoints[i + 1].yTop });
+                    const eBot1 = ptAt(segs, { x: areaPoints[i + 1].x, y: areaPoints[i + 1].yBottom });
+                    const eBot0 = ptAt(segs, { x: areaPoints[i].x, y: areaPoints[i].yBottom });
+                    pushQuad(eTop0, eBot0, eBot1, eTop1);
+                }
+            }
+
+            const geom = new THREE.BufferGeometry();
+            geom.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+            geom.computeVertexNormals();
+            return geom;
+        }
+
+        function updateVisualization() {
+            clearError();
+
+            const exprStr = funcInput.value.trim();
+            if (!exprStr) {
+                showError('式1 を入力してください。');
+                return;
+            }
+            try {
+                compiledFunc = compileFormulaInput(exprStr);
+                evaluateModelAtX(compiledFunc, 1);
+            } catch (e) {
+                showError('式1 の書き方が正しくありません。例: x^2, tan(x)+sin(x), x^2 + y^2 = 4');
+                return;
+            }
+
+            const useG = useGfuncToggle.checked;
+            const gExprStr = gFuncInput.value.trim();
+            if (useG) {
+                if (!gExprStr) {
+                    showError('式2 を入力してください。');
+                    return;
+                }
+                try {
+                    compiledGFunc = compileFormulaInput(gExprStr);
+                    evaluateModelAtX(compiledGFunc, 1);
+                } catch (e) {
+                    showError('式2 の書き方が正しくありません。例: x, sin(x), y=sqrt(3)x');
+                    return;
+                }
+            }
+
+            const useH = useHfuncToggle.checked;
+            const hExprStr = hFuncInput.value.trim();
+            if (useH) {
+                if (!hExprStr) {
+                    showError('式3 を入力してください。');
+                    return;
+                }
+                try {
+                    compiledHFunc = compileFormulaInput(hExprStr);
+                    evaluateModelAtX(compiledHFunc, 1);
+                } catch (e) {
+                    showError('式3 の書き方が正しくありません。例: 0, sqrt(x), cos(x)');
+                    return;
+                }
+            }
+
+            updateBadgesAndLegend(exprStr, gExprStr, hExprStr, useG, useH);
+
+            const parsedA = parseBoundValue(inputA.value);
+            const parsedB = parseBoundValue(inputB.value);
+
+            evalAHint.textContent = parsedA.ok ? `≈ ${parsedA.val.toFixed(4)}` : (parsedA.incomplete ? '入力中...' : '無効');
+            evalBHint.textContent = parsedB.ok ? `≈ ${parsedB.val.toFixed(4)}` : (parsedB.incomplete ? '入力中...' : '無効');
+
+            saveStateToStorage();
+
+            if (!parsedA.ok || !parsedB.ok) {
+                if (!parsedA.incomplete && !parsedB.incomplete) {
+                    showError('積分区間 a, b には数字、e、π、log(...) などの有効な値を入力してください。');
+                }
+                return;
+            }
+
+            const a = parsedA.val;
+            const b = parsedB.val;
+
+            if (a >= b) {
+                showError('下端 a は上端 b より小さい値にしてください。');
+                return;
+            }
+
+            const axis = getSelectedAxis();
+            const angleRad = Math.max(0.02, (currentAngleDeg * Math.PI) / 180);
+
+            const steps = 120;
+            const dx = (b - a) / steps;
+            const curveFPos3D = [], curveFNeg3D = [];
+            const curveGPos3D = [], curveGNeg3D = [];
+            const curveHPos3D = [], curveHNeg3D = [];
+            const areaPoints = [];
+
+            for (let i = 0; i <= steps; i++) {
+                const x = a + i * dx;
+                const bounds = getBoundsAtX(x, useG, useH);
+                if (!bounds) continue;
+
+                areaPoints.push({ x, yTop: bounds.yTop, yBottom: bounds.yBottom });
+
+                if (compiledFunc && compiledFunc.mode === 'implicit_quad' && !compiledFunc.explicitSign) {
+                    const yP = evaluateModelAtXWithSign(compiledFunc, x, 1);
+                    const yN = evaluateModelAtXWithSign(compiledFunc, x, -1);
+                    if (Number.isFinite(yP)) curveFPos3D.push(new THREE.Vector3(x, yP, 0));
+                    if (Number.isFinite(yN)) curveFNeg3D.push(new THREE.Vector3(x, yN, 0));
+                } else {
+                    const y1 = evaluateModelAtX(compiledFunc, x);
+                    if (Number.isFinite(y1)) curveFPos3D.push(new THREE.Vector3(x, y1, 0));
+                }
+
+                if (useG) {
+                    if (compiledGFunc && compiledGFunc.mode === 'implicit_quad' && !compiledGFunc.explicitSign) {
+                        const yP = evaluateModelAtXWithSign(compiledGFunc, x, 1);
+                        const yN = evaluateModelAtXWithSign(compiledGFunc, x, -1);
+                        if (Number.isFinite(yP)) curveGPos3D.push(new THREE.Vector3(x, yP, 0));
+                        if (Number.isFinite(yN)) curveGNeg3D.push(new THREE.Vector3(x, yN, 0));
+                    } else {
+                        const y2 = evaluateModelAtX(compiledGFunc, x);
+                        if (Number.isFinite(y2)) curveGPos3D.push(new THREE.Vector3(x, y2, 0));
+                    }
+                }
+
+                if (useH) {
+                    if (compiledHFunc && compiledHFunc.mode === 'implicit_quad' && !compiledHFunc.explicitSign) {
+                        const yP = evaluateModelAtXWithSign(compiledHFunc, x, 1);
+                        const yN = evaluateModelAtXWithSign(compiledHFunc, x, -1);
+                        if (Number.isFinite(yP)) curveHPos3D.push(new THREE.Vector3(x, yP, 0));
+                        if (Number.isFinite(yN)) curveHNeg3D.push(new THREE.Vector3(x, yN, 0));
+                    } else {
+                        const y3 = evaluateModelAtX(compiledHFunc, x);
+                        if (Number.isFinite(y3)) curveHPos3D.push(new THREE.Vector3(x, y3, 0));
+                    }
+                }
+            }
+
+            if (areaPoints.length < 2) {
+                showError('指定した区間 [a, b] で実数として定義できる点が見つかりません。');
+                return;
+            }
+
+            clearMeshes();
+
+            if (areaToggle.checked) {
+                const shape = new THREE.Shape();
+                shape.moveTo(areaPoints[0].x, areaPoints[0].yTop);
+                for (let i = 1; i < areaPoints.length; i++) shape.lineTo(areaPoints[i].x, areaPoints[i].yTop);
+                for (let i = areaPoints.length - 1; i >= 0; i--) shape.lineTo(areaPoints[i].x, areaPoints[i].yBottom);
+                shape.closePath();
+
+                const areaGeom = new THREE.ShapeGeometry(shape);
+                const areaMat = new THREE.MeshBasicMaterial({
+                    color: 0xfacc15,
+                    transparent: true,
+                    opacity: 0.48,
+                    side: THREE.DoubleSide
+                });
+                areaMesh = new THREE.Mesh(areaGeom, areaMat);
+                scene.add(areaMesh);
+            }
+
+            const radialSegments = Math.max(16, Math.floor(64 * (currentAngleDeg / 360)));
+            const solidGeom = createClosedSolidGeometry(areaPoints, axis, angleRad, radialSegments);
+
+            const solidColor = axis === 'x' ? 0x38bdf8 : 0x34d399;
+            const solidMat = new THREE.MeshStandardMaterial({
+                color: solidColor,
+                roughness: 0.35,
+                metalness: 0.15,
+                side: THREE.DoubleSide,
+                transparent: false,
+                depthWrite: true
+            });
+
+            solidMeshOuter = new THREE.Mesh(solidGeom, solidMat);
+            wireframeMesh = new THREE.Mesh(solidGeom, new THREE.MeshBasicMaterial({
+                color: 0xffffff,
+                wireframe: true,
+                transparent: true,
+                opacity: 0.2
+            }));
+            wireframeMesh.visible = wireframeToggle.checked;
+
+            scene.add(solidMeshOuter);
+            scene.add(wireframeMesh);
+
+            if (curveToggle.checked) {
+                curveLine = addGraphLine(curveFPos3D, 0xf43f5e, 1.0);
+                addGraphLine(curveFNeg3D, 0xf43f5e, 1.0);
+
+                if (useG) {
+                    gCurveLine = addGraphLine(curveGPos3D, 0xa855f7, 1.0);
+                    addGraphLine(curveGNeg3D, 0xa855f7, 1.0);
+                }
+                if (useH) {
+                    hCurveLine = addGraphLine(curveHPos3D, 0xfbbf24, 1.0);
+                    addGraphLine(curveHNeg3D, 0xfbbf24, 1.0);
+                }
+            }
+
+            if (fullGraphToggle.checked) {
+                const margin = Math.max(3, (b - a) * 1.5);
+                const xMin = Math.min(-6, a - margin);
+                const xMax = Math.max(6, b + margin);
+                const fullSteps = 260;
+                const fullDx = (xMax - xMin) / fullSteps;
+                const fullPtsFPos = [], fullPtsFNeg = [];
+                const fullPtsGPos = [], fullPtsGNeg = [];
+                const fullPtsHPos = [], fullPtsHNeg = [];
+
+                for (let i = 0; i <= fullSteps; i++) {
+                    const x = xMin + i * fullDx;
+
+                    if (compiledFunc && compiledFunc.mode === 'implicit_quad' && !compiledFunc.explicitSign) {
+                        const yP = evaluateModelAtXWithSign(compiledFunc, x, 1);
+                        const yN = evaluateModelAtXWithSign(compiledFunc, x, -1);
+                        if (Number.isFinite(yP) && Math.abs(yP) < 25) fullPtsFPos.push(new THREE.Vector3(x, yP, 0));
+                        if (Number.isFinite(yN) && Math.abs(yN) < 25) fullPtsFNeg.push(new THREE.Vector3(x, yN, 0));
+                    } else {
+                        const y1 = evaluateModelAtX(compiledFunc, x);
+                        if (Number.isFinite(y1) && Math.abs(y1) < 25) fullPtsFPos.push(new THREE.Vector3(x, y1, 0));
+                    }
+
+                    if (useG) {
+                        if (compiledGFunc && compiledGFunc.mode === 'implicit_quad' && !compiledGFunc.explicitSign) {
+                            const yP = evaluateModelAtXWithSign(compiledGFunc, x, 1);
+                            const yN = evaluateModelAtXWithSign(compiledGFunc, x, -1);
+                            if (Number.isFinite(yP) && Math.abs(yP) < 25) fullPtsGPos.push(new THREE.Vector3(x, yP, 0));
+                            if (Number.isFinite(yN) && Math.abs(yN) < 25) fullPtsGNeg.push(new THREE.Vector3(x, yN, 0));
+                        } else {
+                            const y2 = evaluateModelAtX(compiledGFunc, x);
+                            if (Number.isFinite(y2) && Math.abs(y2) < 25) fullPtsGPos.push(new THREE.Vector3(x, y2, 0));
+                        }
+                    }
+
+                    if (useH) {
+                        if (compiledHFunc && compiledHFunc.mode === 'implicit_quad' && !compiledHFunc.explicitSign) {
+                            const yP = evaluateModelAtXWithSign(compiledHFunc, x, 1);
+                            const yN = evaluateModelAtXWithSign(compiledHFunc, x, -1);
+                            if (Number.isFinite(yP) && Math.abs(yP) < 25) fullPtsHPos.push(new THREE.Vector3(x, yP, 0));
+                            if (Number.isFinite(yN) && Math.abs(yN) < 25) fullPtsHNeg.push(new THREE.Vector3(x, yN, 0));
+                        } else {
+                            const y3 = evaluateModelAtX(compiledHFunc, x);
+                            if (Number.isFinite(y3) && Math.abs(y3) < 25) fullPtsHPos.push(new THREE.Vector3(x, y3, 0));
+                        }
+                    }
+                }
+
+                fullCurveLine = addGraphLine(fullPtsFPos, 0xfb7185, 0.9);
+                addGraphLine(fullPtsFNeg, 0xfb7185, 0.9);
+
+                if (useG) {
+                    fullGCurveLine = addGraphLine(fullPtsGPos, 0xc084fc, 0.9);
+                    addGraphLine(fullPtsGNeg, 0xc084fc, 0.9);
+                }
+                if (useH) {
+                    fullHCurveLine = addGraphLine(fullPtsHPos, 0xfcd34d, 0.9);
+                    addGraphLine(fullPtsHNeg, 0xfcd34d, 0.9);
+                }
+            }
+
+            updateSlice(a, b, axis, useG, useH);
+
+            const { totalArea, totalVolume, piCoeff } = calculateIntegrals(a, b, axis, useG, useH);
+
+            const areaDisp = formatAreaDisplay(totalArea, a, b, parsedA.expr, parsedB.expr, useG, useH);
+            areaValue.textContent = areaDisp.main;
+            areaDecValue.textContent = areaDisp.sub;
+
+            const volDisp = formatVolumeDisplay(totalVolume, piCoeff, a, b, parsedA.expr, parsedB.expr, useG, useH);
+            volumeValue.textContent = volDisp.main;
+            volumePiValue.textContent = volDisp.sub;
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            if (isAnimating) {
+                currentAngleDeg += 2.5;
+                if (currentAngleDeg >= 360) {
+                    currentAngleDeg = 360;
+                    stopAnimation();
+                }
+                angleSlider.value = currentAngleDeg;
+                angleValue.textContent = `${Math.round(currentAngleDeg)}°`;
+                updateVisualization();
+            }
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        function startAnimation() {
+            isAnimating = true;
+            if (currentAngleDeg >= 360) currentAngleDeg = 0;
+            playBtnText.textContent = 'アニメーション停止';
+            playIcon.innerHTML = '<path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"></path>';
+        }
+
+        function stopAnimation() {
+            isAnimating = false;
+            playBtnText.textContent = '0° → 360° アニメーション再生';
+            playIcon.innerHTML = '<path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd"></path>';
+        }
+
+        funcInput.addEventListener('input', updateVisualization);
+        gFuncInput.addEventListener('input', updateVisualization);
+        hFuncInput.addEventListener('input', updateVisualization);
+
+        useGfuncToggle.addEventListener('change', () => {
+            gFuncContainer.classList.toggle('hidden', !useGfuncToggle.checked);
+            updateVisualization();
+        });
+        useHfuncToggle.addEventListener('change', () => {
+            hFuncContainer.classList.toggle('hidden', !useHfuncToggle.checked);
+            updateVisualization();
+        });
+
+        inputA.addEventListener('input', updateVisualization);
+        inputB.addEventListener('input', updateVisualization);
+        axisRadios.forEach(r => r.addEventListener('change', updateVisualization));
+
+        angleSlider.addEventListener('input', (e) => {
+            stopAnimation();
+            currentAngleDeg = parseFloat(e.target.value);
+            angleValue.textContent = `${Math.round(currentAngleDeg)}°`;
+            updateVisualization();
+        });
+
+        playBtn.addEventListener('click', () => {
+            if (isAnimating) stopAnimation();
+            else startAnimation();
+        });
+
+        areaToggle.addEventListener('change', updateVisualization);
+        wireframeToggle.addEventListener('change', () => {
+            if (wireframeMesh) wireframeMesh.visible = wireframeToggle.checked;
+            saveStateToStorage();
+        });
+        curveToggle.addEventListener('change', updateVisualization);
+        fullGraphToggle.addEventListener('change', updateVisualization);
+
+        sliceToggle.addEventListener('change', () => {
+            sliceControlPanel.classList.toggle('hidden', !sliceToggle.checked);
+            updateVisualization();
+        });
+        sliceSlider.addEventListener('input', updateVisualization);
+
+        document.querySelectorAll('.preset-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                funcInput.value = btn.dataset.func;
+                gFuncInput.value = btn.dataset.g || '0';
+                hFuncInput.value = btn.dataset.h || '0';
+
+                const useG = btn.dataset.useG === 'true';
+                useGfuncToggle.checked = useG;
+                gFuncContainer.classList.toggle('hidden', !useG);
+
+                const useH = btn.dataset.useH === 'true';
+                useHfuncToggle.checked = useH;
+                hFuncContainer.classList.toggle('hidden', !useH);
+
+                inputA.value = btn.dataset.a;
+                inputB.value = btn.dataset.b;
+                updateVisualization();
+            });
+        });
+
+        resetCameraBtn.addEventListener('click', () => {
+            camera.position.set(8, 6, 10);
+            controls.target.set(2, 0, 0);
+            controls.update();
+        });
+
+        window.onload = function () {
+            loadStateFromStorage();
+            initThree();
+            updateVisualization();
+            animate();
+        };
+    </script>
+</body>
+</html>
