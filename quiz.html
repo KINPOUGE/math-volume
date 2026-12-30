@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>あなたと相性のいい芸能人診断</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Noto Sans JP', sans-serif;
+      background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #311042 100%);
+      min-height: 100vh;
+      color: #f8fafc;
+      overflow-x: hidden;
+    }
+
+    @keyframes popIn {
+      0% {
+        opacity: 0;
+        transform: scale(0.35) translateY(24px);
+        filter: blur(8px);
+      }
+      65% {
+        opacity: 1;
+        transform: scale(1.1) translateY(-4px);
+        filter: blur(0);
+      }
+      82% {
+        transform: scale(0.96) translateY(2px);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+        filter: blur(0);
+      }
+    }
+
+    @keyframes cardShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px) rotate(-0.6deg); }
+      40% { transform: translateX(6px) rotate(0.6deg); }
+      60% { transform: translateX(-4px) rotate(-0.3deg); }
+      80% { transform: translateX(4px) rotate(0.3deg); }
+    }
+
+    @keyframes goldGlow {
+      0%, 100% {
+        text-shadow: 0 0 18px rgba(251, 191, 36, 0.75), 0 0 38px rgba(245, 158, 11, 0.45);
+      }
+      50% {
+        text-shadow: 0 0 28px rgba(254, 240, 138, 0.95), 0 0 56px rgba(245, 158, 11, 0.75);
+      }
+    }
+
+    @keyframes confettiFall {
+      0% {
+        transform: translateY(-10vh) rotate(0deg);
+        opacity: 1;
+      }
+      100% {
+        transform: translateY(105vh) rotate(720deg);
+        opacity: 0;
+      }
+    }
+
+    .animate-pop-in {
+      animation: popIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .animate-card-shake {
+      animation: cardShake 0.45s ease-in-out;
+    }
+
+    .gold-shimmer {
+      background: linear-gradient(90deg, #fef08a, #f59e0b, #fde047, #d97706, #fef08a);
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: goldGlow 2s ease-in-out infinite;
+    }
+
+    .confetti-piece {
+      position: fixed;
+      top: -12px;
+      z-index: 50;
+      pointer-events: none;
+      border-radius: 2px;
+      animation: confettiFall linear forwards;
+    }
+  </style>
+</head>
+<body class="flex items-center justify-center p-4 sm:p-6">
+  <div id="confetti-container"></div>
+
+  <main class="w-full max-w-xl bg-white/10 backdrop-blur-xl border border-white/15 rounded-3xl shadow-2xl p-6 sm:p-8 relative">
+    <!-- ヘッダー -->
+    <div class="flex items-center justify-between gap-2 mb-6">
+      <span class="inline-flex items-center gap-1.5 text-xs font-bold tracking-wider uppercase px-3 py-1 rounded-full bg-amber-400/20 text-amber-300 border border-amber-300/30">
+        CELEBRITY MATCH
+      </span>
+      <button
+        id="reset-top-btn"
+        type="button"
+        class="text-xs text-slate-300 hover:text-white underline underline-offset-4 transition hidden"
+      >
+        最初からやり直す
+      </button>
+    </div>
+
+    <!-- スタート画面 -->
+    <section id="start-screen" class="text-center space-y-6 py-2">
+      <div class="space-y-3">
+        <h1 class="text-2xl sm:text-3xl font-black leading-tight tracking-tight">
+          あなたと本当に相性がいい<br />
+          <span class="text-transparent bg-clip-text bg-gradient-to-r from-pink-400 via-amber-300 to-sky-400">
+            芸能人相性診断
+          </span>
+        </h1>
+        <p class="text-sm sm:text-base text-slate-300 leading-relaxed">
+          全15問の「はい／いいえ」と最後の質問に答えるだけ！<br />
+          あなたの価値観や感性にぴったり合う芸能人を導き出します。
+        </p>
+      </div>
+
+      <div class="bg-slate-900/50 border border-white/10 rounded-2xl p-4 text-left text-xs sm:text-sm text-slate-300 space-y-1.5">
+        <p class="font-bold text-white">診断のポイント</p>
+        <p>・直感で「はい」か「いいえ」を選んでください</p>
+        <p>・全部で15問＋最後に1つ質問があります</p>
+        <p>・結果は最後にまとめてバシッと発表します</p>
+      </div>
+
+      <button
+        id="start-btn"
+        type="button"
+        class="w-full py-4 px-6 rounded-2xl font-bold text-base sm:text-lg bg-gradient-to-r from-pink-500 via-rose-500 to-amber-500 hover:brightness-110 active:scale-[0.99] transition shadow-lg shadow-rose-500/25 cursor-pointer"
+      >
+        診断をスタートする
+      </button>
+    </section>
+
+    <!-- 質問画面（15問 + 最後の性別選択） -->
+    <section id="question-screen" class="hidden space-y-6">
+      <div class="space-y-2">
+        <div class="flex items-center justify-between text-xs sm:text-sm text-slate-300">
+          <span id="step-label" class="font-bold text-amber-300">Q1 / 15</span>
+          <span id="progress-percent">0%</span>
+        </div>
+        <div class="w-full h-2.5 bg-slate-900/70 rounded-full overflow-hidden border border-white/10">
+          <div
+            id="progress-bar"
+            class="h-full bg-gradient-to-r from-pink-400 via-amber-300 to-sky-400 transition-all duration-300 w-0"
+          ></div>
+        </div>
+      </div>
+
+      <div id="question-card" class="bg-slate-900/55 border border-white/10 rounded-2xl p-6 sm:p-7 min-h-[160px] flex flex-col justify-center space-y-3">
+        <span id="question-tag" class="text-xs font-semibold text-pink-300 tracking-wide">QUESTION 01</span>
+        <h2 id="question-text" class="text-xl sm:text-2xl font-bold leading-snug text-white"></h2>
+        <p id="question-subtext" class="text-xs sm:text-sm text-slate-400"></p>
+      </div>
+
+      <!-- はい / いいえ ボタン -->
+      <div id="yes-no-controls" class="grid grid-cols-2 gap-4">
+        <button
+          id="btn-yes"
+          type="button"
+          class="py-4 px-5 rounded-2xl font-bold text-base sm:text-lg bg-indigo-500/25 hover:bg-indigo-500/40 border border-indigo-300/35 text-white transition active:scale-[0.98] cursor-pointer"
+        >
+          はい
+        </button>
+        <button
+          id="btn-no"
+          type="button"
+          class="py-4 px-5 rounded-2xl font-bold text-base sm:text-lg bg-rose-500/25 hover:bg-rose-500/40 border border-rose-300/35 text-white transition active:scale-[0.98] cursor-pointer"
+        >
+          いいえ
+        </button>
+      </div>
+
+      <!-- 最後の性別選択ボタン -->
+      <div id="gender-controls" class="hidden grid-cols-1 sm:grid-cols-3 gap-3">
+        <button
+          type="button"
+          data-gender="male"
+          class="gender-btn py-3.5 px-4 rounded-2xl font-bold text-sm sm:text-base bg-white/10 hover:bg-white/20 border border-white/20 text-white transition active:scale-[0.98] cursor-pointer"
+        >
+          男性
+        </button>
+        <button
+          type="button"
+          data-gender="female"
+          class="gender-btn py-3.5 px-4 rounded-2xl font-bold text-sm sm:text-base bg-white/10 hover:bg-white/20 border border-white/20 text-white transition active:scale-[0.98] cursor-pointer"
+        >
+          女性
+        </button>
+        <button
+          type="button"
+          data-gender="other"
+          class="gender-btn py-3.5 px-4 rounded-2xl font-bold text-sm sm:text-base bg-white/10 hover:bg-white/20 border border-white/20 text-white transition active:scale-[0.98] cursor-pointer"
+        >
+          選択しない
+        </button>
+      </div>
+
+      <div class="flex justify-start pt-1">
+        <button
+          id="back-btn"
+          type="button"
+          class="text-xs sm:text-sm text-slate-400 hover:text-white transition cursor-pointer"
+        >
+          ← 前の質問に戻る
+        </button>
+      </div>
+    </section>
+
+    <!-- 診断中ローディング画面 -->
+    <section id="loading-screen" class="hidden text-center py-12 space-y-5">
+      <div class="w-14 h-14 mx-auto rounded-full border-4 border-amber-300/30 border-t-amber-300 animate-spin"></div>
+      <div class="space-y-1">
+        <p id="loading-title" class="text-xl font-black text-white">回答を分析中…</p>
+        <p id="loading-sub" class="text-xs sm:text-sm text-slate-300">あなたと相性ぴったりの芸能人を検索しています</p>
+      </div>
+    </section>
+
+    <!-- 結果画面 -->
+    <section id="result-screen" class="hidden text-center space-y-6 py-2">
+      <div id="result-card" class="rounded-3xl p-6 sm:p-8 border transition-all space-y-4">
+        <p id="result-badge" class="inline-block text-xs font-extrabold tracking-widest uppercase px-3.5 py-1 rounded-full"></p>
+        <p class="text-xs sm:text-sm text-slate-300 font-medium">あなたと相性がいい芸能人は…</p>
+
+        <!-- バシッと大きく飛び出す名前 -->
+        <div class="py-2">
+          <h2
+            id="result-name"
+            class="text-3xl sm:text-5xl font-black tracking-tight leading-tight opacity-0"
+          ></h2>
+        </div>
+
+        <p id="result-catchphrase" class="text-sm sm:text-base font-bold text-amber-200"></p>
+        <p id="result-description" class="text-xs sm:text-sm text-slate-200 leading-relaxed text-left bg-black/25 rounded-2xl p-4 border border-white/10"></p>
+      </div>
+
+      <button
+        id="retry-btn"
+        type="button"
+        class="w-full py-3.5 px-6 rounded-2xl font-bold text-sm sm:text-base bg-white/15 hover:bg-white/25 border border-white/20 text-white transition cursor-pointer"
+      >
+        もう一度診断する
+      </button>
+    </section>
+  </main>
+
+  <script>
+    /**
+     * 【カスタマイズ設定】
+     * 全15問の中に、特別条件の4問を散りばめて配置しています。
+     * 特別条件：
+     *  1. 福田サザエには共感できる → 'no'（いいえ）
+     *  2. 歌舞伎系の顔は好きか → 'yes'（はい）
+     *  3. カツ丼は卵とじ系よりソース系の方が好きか → 'no'（いいえ）
+     *  4. うなぎは苦手であるか → 'no'（いいえ）
+     *  ＋ 最後の性別選択で 'female'（女性）または 'other'（選択しない）
+     */
+    const QUESTIONS = [
+      {
+        id: 'q1',
+        text: '休日は予定を詰め込むより、気ままに過ごしたい？',
+        subtext: '直感で答えてみてください',
+        specialAnswer: null,
+        weights: { yes: { hoshino: 2, narita: 1 }, no: { yokohama: 2, oizumi: 1 } }
+      },
+      {
+        id: 'q2',
+        text: '福田サザエには共感できる？',
+        subtext: '日常の行動や考え方について直感で選択',
+        specialAnswer: 'no', // 1つ目の特別条件：いいえ
+        weights: { yes: { ayase: 2, yoshitaka: 2 }, no: { suda: 1, nagasawa: 1 } }
+      },
+      {
+        id: 'q3',
+        text: '音楽や映画は、歌詞やストーリーの奥深さを重視する？',
+        subtext: '好きな作品の楽しみ方をイメージ',
+        specialAnswer: null,
+        weights: { yes: { hoshino: 2, suda: 2 }, no: { oizumi: 2, yoshitaka: 1 } }
+      },
+      {
+        id: 'q4',
+        text: '友だちからは「意外な一面がある」と言われることが多い？',
+        subtext: '周りからの印象を思い浮かべてみてください',
+        specialAnswer: null,
+        weights: { yes: { suda: 2, nakano: 2 }, no: { ayase: 1, yokohama: 1 } }
+      },
+      {
+        id: 'q5',
+        text: '歌舞伎系の顔は好きか？',
+        subtext: 'くっきりとした目鼻立ちや彫りの深い顔立ちの印象',
+        specialAnswer: 'yes', // 2つ目の特別条件：はい
+        weights: { yes: { yokohama: 2, nagasawa: 1 }, no: { hoshino: 1, nakano: 1 } }
+      },
+      {
+        id: 'q6',
+        text: '会話の中では、ツッコミやユーモアで場を和ませたい？',
+        subtext: 'グループで話すときの立ち位置',
+        specialAnswer: null,
+        weights: { yes: { oizumi: 3, yoshitaka: 2 }, no: { yokohama: 2, nagasawa: 1 } }
+      },
+      {
+        id: 'q7',
+        text: '一度「これだ」と思ったことは、とことん突き詰めたくなる？',
+        subtext: '趣味やこだわりに対する姿勢',
+        specialAnswer: null,
+        weights: { yes: { yokohama: 3, suda: 1 }, no: { ayase: 2, oizumi: 1 } }
+      },
+      {
+        id: 'q8',
+        text: 'カツ丼は卵とじ系よりソース系の方が好きか？',
+        subtext: '丼ものの好みを直感で選択',
+        specialAnswer: 'no', // 3つ目の特別条件：いいえ
+        weights: { yes: { nakano: 2, oizumi: 1 }, no: { ayase: 1, hoshino: 1 } }
+      },
+      {
+        id: 'q9',
+        text: '初対面の人とも、比較的すぐに打ち解けられる方だ？',
+        subtext: '人見知り度合いをチェック',
+        specialAnswer: null,
+        weights: { yes: { yoshitaka: 2, ayase: 2, oizumi: 1 }, no: { yokohama: 2, hoshino: 1 } }
+      },
+      {
+        id: 'q10',
+        text: 'レトロなものや少し渋い雰囲気に惹かれる？',
+        subtext: 'ファッションや街並み、喫茶店などの好み',
+        specialAnswer: null,
+        weights: { yes: { nakano: 2, suda: 1, hoshino: 1 }, no: { nagasawa: 2, yoshitaka: 1 } }
+      },
+      {
+        id: 'q11',
+        text: 'うなぎは苦手であるか？',
+        subtext: '食べ物に対する好みを直感で選択',
+        specialAnswer: 'no', // 4つ目の特別条件：いいえ
+        weights: { yes: { yoshitaka: 1, nakano: 1 }, no: { oizumi: 1, ayase: 1 } }
+      },
+      {
+        id: 'q12',
+        text: 'リーダーとして引っ張るより、自然体で周りを支えたい？',
+        subtext: 'チームや仲間内での役割',
+        specialAnswer: null,
+        weights: { yes: { ayase: 2, hoshino: 2, nagasawa: 1 }, no: { oizumi: 2, suda: 1 } }
+      },
+      {
+        id: 'q13',
+        text: '流行を追いかけるより、自分なりの定番を大切にしている？',
+        subtext: 'トレンドとの距離感',
+        specialAnswer: null,
+        weights: { yes: { hoshino: 2, nakano: 2 }, no: { nagasawa: 2, yoshitaka: 1 } }
+      },
+      {
+        id: 'q14',
+        text: '喜怒哀楽は表情や言葉に素直に出る方だ？',
+        subtext: '感情表現のスタイル',
+        specialAnswer: null,
+        weights: { yes: { ayase: 2, yoshitaka: 2, oizumi: 1 }, no: { yokohama: 2, nagasawa: 1 } }
+      },
+      {
+        id: 'q15',
+        text: '自分の世界観やクリエイティブな感性を大切にしたい？',
+        subtext: '最後の「はい／いいえ」質問です',
+        specialAnswer: null,
+        weights: { yes: { suda: 3, hoshino: 1 }, no: { nagasawa: 2, ayase: 1 } }
+      }
+    ];
+
+    // 特別結果（男闘呼組の成田昭次）
+    const SECRET_RESULT = {
+      name: '男闘呼組の成田昭次',
+      badge: 'SPECIAL MATCH',
+      catchphrase: '唯一無二のロック魂と深い哀愁をまとったカリスマ',
+      description:
+        'あなたの感性やこだわりは、圧倒的な存在感と独特の空気感を放つ「男闘呼組の成田昭次」さんと深く共鳴しています。飾らない人間味と芯の強さが魅力のあなたに、唯一無二の特別な相性が表れました。',
+      isSecret: true,
+      cardClass: 'bg-gradient-to-br from-amber-500/25 via-yellow-500/15 to-rose-500/20 border-amber-300/60 shadow-2xl shadow-amber-500/20',
+      badgeClass: 'bg-amber-400/25 text-amber-200 border border-amber-300/50',
+      nameClass: 'gold-shimmer'
+    };
+
+    // 通常結果（8名の芸能人バリエーション）
+    const NORMAL_CELEBRITIES = {
+      suda: {
+        name: '菅田将暉',
+        badge: 'BEST MATCH',
+        catchphrase: '豊かな表現力と自由な感性で惹きつける個性派',
+        description:
+          '枠にとらわれない発想や深い感受性を持つあなたとは、表現力と独自の視点で周囲を魅了する菅田将暉さんが好相性。刺激し合いながらも自然体でいられる関係が築けそうです。',
+        cardClass: 'bg-gradient-to-br from-violet-500/20 via-fuchsia-500/10 to-slate-900/70 border-violet-300/35',
+        badgeClass: 'bg-violet-400/20 text-violet-200 border border-violet-300/30',
+        nameClass: 'text-white drop-shadow-[0_0_18px_rgba(192,132,252,0.55)]'
+      },
+      yokohama: {
+        name: '横浜流星',
+        badge: 'BEST MATCH',
+        catchphrase: '静かな情熱とストイックさを秘めたクールビューティー',
+        description:
+          '自分の信念や集中力を大切にするあなたには、ストイックな探究心と落ち着いた佇まいを持つ横浜流星さんがマッチ。言葉少なでも信頼感でつながれる相性です。',
+        cardClass: 'bg-gradient-to-br from-sky-500/20 via-indigo-500/10 to-slate-900/70 border-sky-300/35',
+        badgeClass: 'bg-sky-400/20 text-sky-200 border border-sky-300/30',
+        nameClass: 'text-white drop-shadow-[0_0_18px_rgba(56,189,248,0.55)]'
+      },
+      hoshino: {
+        name: '星野源',
+        badge: 'BEST MATCH',
+        catchphrase: '穏やかなユーモアと深い知性が光るマルチクリエイター',
+        description:
+          'マイペースさや物事の本質を見つめる目を持つあなたとは、柔らかな空気感と豊かな創造力を持つ星野源さんがぴったり。肩の力を抜いて楽しめる心地よい相性です。',
+        cardClass: 'bg-gradient-to-br from-teal-500/20 via-emerald-500/10 to-slate-900/70 border-teal-300/35',
+        badgeClass: 'bg-teal-400/20 text-teal-200 border border-teal-300/30',
+        nameClass: 'text-white drop-shadow-[0_0_18px_rgba(45,212,191,0.55)]'
+      },
+      oizumi: {
+        name: '大泉洋',
+        badge: 'BEST MATCH',
+        catchphrase: '抜群のトーク力と親しみやすさで場を明るくする存在',
+        description:
+          '場の空気を大切にしたり、楽しい掛け合いを好んだりするあなたには、人間味あふれるトークと明るさを持つ大泉洋さんが相性抜群。笑いの絶えない時間を過ごせそうです。',
+        cardClass: 'bg-gradient-to-br from-orange-500/20 via-amber-500/10 to-slate-900/70 border-orange-300/35',
+        badgeClass: 'bg-orange-400/20 text-orange-200 border border-orange-300/30',
+        nameClass: 'text-white drop-shadow-[0_0_18px_rgba(251,146,60,0.55)]'
+      },
+      nakano: {
+        name: '仲野太賀',
+        badge: 'BEST MATCH',
+        catchphrase: '飾らない人間味と味わい深い存在感を持つ実力派',
+        description:
+          '流行よりも自分らしい空気感や深い味わいを求めるあなたとは、自然体で奥行きのある魅力を持つ仲野太賀さんが好相性。気取らず本音で向き合える関係になりやすいです。',
+        cardClass: 'bg-gradient-to-br from-amber-600/20 via-stone-500/15 to-slate-900/70 border-amber-300/35',
+        badgeClass: 'bg-amber-400/20 text-amber-200 border border-amber-300/30',
+        nameClass: 'text-white drop-shadow-[0_0_18px_rgba(245,158,11,0.5)]'
+      },
+      ayase: {
+        name: '綾瀬はるか',
+        badge: 'BEST MATCH',
+        catchphrase: '天然な愛らしさと芯の通った優しさを兼ね備えたアイコン',
+        description:
+          '素直な感情や温かさを大切にするあなたには、周囲をふわりと包み込む優しさと芯の強さを持つ綾瀬はるかさんがマッチ。一緒にいるだけで心がほぐれる相性です。',
+        cardClass: 'bg-gradient-to-br from-pink-500/20 via-rose-400/10 to-slate-900/70 border-pink-300/35',
+        badgeClass: 'bg-pink-400/20 text-pink-200 border border-pink-300/30',
+        nameClass: 'text-white drop-shadow-[0_0_18px_rgba(244,114,182,0.55)]'
+      },
+      nagasawa: {
+        name: '長澤まさみ',
+        badge: 'BEST MATCH',
+        catchphrase: '凛とした華やかさと大人の余裕を感じさせる存在',
+        description:
+          '自分なりの基準や芯を持ちつつ、バランスの取れた視点を持つあなたとは、華やかさと落ち着きを併せ持つ長澤まさみさんが好相性。お互いを尊重し合える関係です。',
+        cardClass: 'bg-gradient-to-br from-purple-500/20 via-indigo-400/10 to-slate-900/70 border-purple-300/35',
+        badgeClass: 'bg-purple-400/20 text-purple-200 border border-purple-300/30',
+        nameClass: 'text-white drop-shadow-[0_0_18px_rgba(168,85,247,0.55)]'
+      },
+      yoshitaka: {
+        name: '吉高由里子',
+        badge: 'BEST MATCH',
+        catchphrase: '自由奔放な魅力とチャーミングな感性を持つムードメーカー',
+        description:
+          '直感や楽しさを素直に楽しめるあなたには、自由な感性とチャーミングな言葉選びが魅力の吉高由里子さんがぴったり。予想外の楽しさが生まれる相性です。',
+        cardClass: 'bg-gradient-to-br from-rose-500/20 via-amber-400/10 to-slate-900/70 border-rose-300/35',
+        badgeClass: 'bg-rose-400/20 text-rose-200 border border-rose-300/30',
+        nameClass: 'text-white drop-shadow-[0_0_18px_rgba(251,113,133,0.55)]'
+      }
+    };
+
+    // 状態管理
+    let currentStep = 0; // 0〜14: 質問15問, 15: 最後の性別選択
+    const answers = {}; // { q1: 'yes' | 'no', ..., gender: 'male' | 'female' | 'other' }
+
+    // DOM要素
+    const startScreen = document.getElementById('start-screen');
+    const questionScreen = document.getElementById('question-screen');
+    const loadingScreen = document.getElementById('loading-screen');
+    const resultScreen = document.getElementById('result-screen');
+
+    const startBtn = document.getElementById('start-btn');
+    const resetTopBtn = document.getElementById('reset-top-btn');
+    const retryBtn = document.getElementById('retry-btn');
+    const backBtn = document.getElementById('back-btn');
+
+    const stepLabel = document.getElementById('step-label');
+    const progressPercent = document.getElementById('progress-percent');
+    const progressBar = document.getElementById('progress-bar');
+    const questionTag = document.getElementById('question-tag');
+    const questionText = document.getElementById('question-text');
+    const questionSubtext = document.getElementById('question-subtext');
+    const yesNoControls = document.getElementById('yes-no-controls');
+    const genderControls = document.getElementById('gender-controls');
+    const btnYes = document.getElementById('btn-yes');
+    const btnNo = document.getElementById('btn-no');
+    const genderBtns = document.querySelectorAll('.gender-btn');
+
+    const loadingTitle = document.getElementById('loading-title');
+    const loadingSub = document.getElementById('loading-sub');
+
+    const resultCard = document.getElementById('result-card');
+    const resultBadge = document.getElementById('result-badge');
+    const resultName = document.getElementById('result-name');
+    const resultCatchphrase = document.getElementById('result-catchphrase');
+    const resultDescription = document.getElementById('result-description');
+    const confettiContainer = document.getElementById('confetti-container');
+
+    const TOTAL_STEPS = QUESTIONS.length + 1; // 15問 + 性別選択 = 16ステップ
+
+    function showScreen(target) {
+      [startScreen, questionScreen, loadingScreen, resultScreen].forEach((el) => {
+        el.classList.add('hidden');
+      });
+      target.classList.remove('hidden');
+      resetTopBtn.classList.toggle('hidden', target === startScreen);
+    }
+
+    function renderStep() {
+      const percent = Math.round((currentStep / TOTAL_STEPS) * 100);
+      progressBar.style.width = `${percent}%`;
+      progressPercent.textContent = `${percent}%`;
+
+      if (currentStep < QUESTIONS.length) {
+        const q = QUESTIONS[currentStep];
+        stepLabel.textContent = `Q${currentStep + 1} / ${QUESTIONS.length}`;
+        questionTag.textContent = `QUESTION ${String(currentStep + 1).padStart(2, '0')}`;
+        questionText.textContent = q.text;
+        questionSubtext.textContent = q.subtext;
+
+        yesNoControls.classList.remove('hidden');
+        yesNoControls.classList.add('grid');
+        genderControls.classList.add('hidden');
+        genderControls.classList.remove('grid');
+      } else {
+        // 最後の任意の質問（性別選択）
+        stepLabel.textContent = `LAST / ${TOTAL_STEPS}`;
+        questionTag.textContent = 'FINAL QUESTION';
+        questionText.textContent = 'ご自身の性別を教えてください';
+        questionSubtext.textContent = '「選択しない」を選ぶこともできます';
+
+        yesNoControls.classList.add('hidden');
+        yesNoControls.classList.remove('grid');
+        genderControls.classList.remove('hidden');
+        genderControls.classList.add('grid');
+      }
+    }
+
+    function handleYesNoAnswer(choice) {
+      const q = QUESTIONS[currentStep];
+      answers[q.id] = choice;
+      currentStep += 1;
+      renderStep();
+    }
+
+    function handleGenderAnswer(genderValue) {
+      answers.gender = genderValue;
+      progressBar.style.width = '100%';
+      progressPercent.textContent = '100%';
+      startResultSequence();
+    }
+
+    function checkSpecialMatch() {
+      // 4つの特別質問がすべて指定の回答と一致するか確認
+      const allFourMatched = QUESTIONS.every((q) => {
+        if (!q.specialAnswer) return true;
+        return answers[q.id] === q.specialAnswer;
+      });
+
+      // 最後の性別選択が「女性」または「選択しない」か確認
+      const genderMatched = answers.gender === 'female' || answers.gender === 'other';
+
+      return allFourMatched && genderMatched;
+    }
+
+    function pickNormalCelebrity() {
+      const scores = {};
+      Object.keys(NORMAL_CELEBRITIES).forEach((key) => {
+        scores[key] = 0;
+      });
+
+      QUESTIONS.forEach((q) => {
+        const userChoice = answers[q.id];
+        const choiceWeights = q.weights?.[userChoice];
+        if (!choiceWeights) return;
+
+        Object.entries(choiceWeights).forEach(([celebKey, pts]) => {
+          if (scores[celebKey] !== undefined) {
+            scores[celebKey] += pts;
+          }
+        });
+      });
+
+      // 性別による微調整（同点時の自然な分岐用）
+      if (answers.gender === 'female') {
+        scores.ayase += 0.5;
+        scores.nagasawa += 0.5;
+        scores.yoshitaka += 0.5;
+      } else if (answers.gender === 'male') {
+        scores.suda += 0.5;
+        scores.yokohama += 0.5;
+        scores.oizumi += 0.5;
+      }
+
+      let bestKey = Object.keys(NORMAL_CELEBRITIES)[0];
+      let highestScore = -Infinity;
+
+      Object.entries(scores).forEach(([key, score]) => {
+        if (score > highestScore) {
+          highestScore = score;
+          bestKey = key;
+        }
+      });
+
+      return NORMAL_CELEBRITIES[bestKey];
+    }
+
+    function launchConfetti() {
+      confettiContainer.innerHTML = '';
+      const colors = ['#fbbf24', '#f472b6', '#38bdf8', '#fde047', '#a78bfa', '#fb7185'];
+      const count = 48;
+
+      for (let i = 0; i < count; i++) {
+        const piece = document.createElement('div');
+        piece.className = 'confetti-piece';
+        const left = Math.random() * 100;
+        const size = 6 + Math.random() * 8;
+        const duration = 2.2 + Math.random() * 1.8;
+        const delay = Math.random() * 0.45;
+        const color = colors[i % colors.length];
+
+        piece.style.left = `${left}vw`;
+        piece.style.width = `${size}px`;
+        piece.style.height = `${size * 0.65}px`;
+        piece.style.backgroundColor = color;
+        piece.style.animationDuration = `${duration}s`;
+        piece.style.animationDelay = `${delay}s`;
+
+        confettiContainer.appendChild(piece);
+      }
+
+      setTimeout(() => {
+        confettiContainer.innerHTML = '';
+      }, 4500);
+    }
+
+    function startResultSequence() {
+      showScreen(loadingScreen);
+      loadingTitle.textContent = '回答を分析中…';
+      loadingSub.textContent = 'あなたと相性ぴったりの芸能人を検索しています';
+
+      setTimeout(() => {
+        loadingTitle.textContent = '結果発表！！';
+        loadingSub.textContent = '相性ベストの芸能人が決定しました';
+      }, 650);
+
+      setTimeout(() => {
+        const isSpecial = checkSpecialMatch();
+        const resultData = isSpecial ? SECRET_RESULT : pickNormalCelebrity();
+        displayResult(resultData);
+      }, 1250);
+    }
+
+    function displayResult(data) {
+      showScreen(resultScreen);
+
+      // リセットしてからアニメーションを再発火
+      resultName.classList.remove('animate-pop-in');
+      resultCard.classList.remove('animate-card-shake');
+      void resultName.offsetWidth;
+
+      resultCard.className = `rounded-3xl p-6 sm:p-8 border transition-all space-y-4 ${data.cardClass}`;
+      resultBadge.className = `inline-block text-xs font-extrabold tracking-widest uppercase px-3.5 py-1 rounded-full ${data.badgeClass}`;
+      resultBadge.textContent = data.badge;
+
+      resultName.className = `text-3xl sm:text-5xl font-black tracking-tight leading-tight ${data.nameClass}`;
+      resultName.textContent = data.name;
+      resultCatchphrase.textContent = `“${data.catchphrase}”`;
+      resultDescription.textContent = data.description;
+
+      resultName.classList.add('animate-pop-in');
+
+      if (data.isSecret) {
+        resultCard.classList.add('animate-card-shake');
+        launchConfetti();
+      }
+    }
+
+    function resetQuiz() {
+      currentStep = 0;
+      Object.keys(answers).forEach((k) => delete answers[k]);
+      confettiContainer.innerHTML = '';
+      showScreen(startScreen);
+    }
+
+    // イベント登録
+    startBtn.addEventListener('click', () => {
+      currentStep = 0;
+      renderStep();
+      showScreen(questionScreen);
+    });
+
+    btnYes.addEventListener('click', () => handleYesNoAnswer('yes'));
+    btnNo.addEventListener('click', () => handleYesNoAnswer('no'));
+
+    genderBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        handleGenderAnswer(btn.dataset.gender);
+      });
+    });
+
+    backBtn.addEventListener('click', () => {
+      if (currentStep > 0) {
+        currentStep -= 1;
+        renderStep();
+      } else {
+        showScreen(startScreen);
+      }
+    });
+
+    resetTopBtn.addEventListener('click', resetQuiz);
+    retryBtn.addEventListener('click', resetQuiz);
+  </script>
+</body>
+</html>
