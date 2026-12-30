@@ -11,6 +11,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/11.8.0/math.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/nerdamer@1.1.13/all.min.js"></script>
     <style>
         body {
             font-family: 'Inter', 'Noto Sans JP', sans-serif;
@@ -56,7 +57,7 @@
                     </svg>
                     回転体の体積 3D
                 </h1>
-                <p class="text-xs text-slate-400">三角・対数・e・分数・無理関数 同時対応</p>
+                <p class="text-xs text-slate-400">記号積分＋数値積分・三角・対数・円 対応</p>
             </div>
             <button id="resetCameraBtn" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1.5 rounded-lg border border-slate-700 transition">
                 視点リセット
@@ -72,8 +73,8 @@
             </div>
 
             <div class="bg-slate-800/60 border border-slate-700/80 rounded-lg p-2.5 text-[11px] text-slate-300 leading-relaxed">
-                <span class="font-semibold text-sky-300">使える文字・式の例：</span>
-                範囲にも <code class="text-sky-300">e</code> <code class="text-sky-300">π</code>（<code class="text-sky-300">pi</code>） <code class="text-sky-300">log(2)</code> <code class="text-sky-300">ln(2)</code> <code class="text-sky-300">pi/2</code> などが使えます。
+                <span class="font-semibold text-sky-300">書き方の例：</span>
+                <code class="text-sky-300">x^2</code>、<code class="text-sky-300">tan(x)+sin(x)</code>、<code class="text-sky-300">x^2 + y^2 = 4</code>（片側だけなら末尾に <code class="text-sky-300">+</code> / <code class="text-sky-300">-</code> 指定可）のように書けます。
             </div>
 
             <div class="space-y-2.5">
@@ -81,15 +82,14 @@
                     <div class="flex items-center justify-between">
                         <label for="funcInput" class="text-xs font-medium text-slate-200 flex items-center gap-1.5">
                             <span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span>
-                            <span>関数1 <span class="text-rose-400 font-mono">f(x)</span></span>
+                            <span>式1 <span class="text-rose-400 font-mono">F₁</span></span>
                         </label>
-                        <span id="badgeF" class="text-[10px] font-mono bg-rose-500/20 text-rose-300 px-1.5 py-0.5 rounded max-w-[150px] truncate">f(x) = exp(x)</span>
+                        <span id="badgeF" class="text-[10px] font-mono bg-rose-500/20 text-rose-300 px-1.5 py-0.5 rounded max-w-[160px] truncate">x^2</span>
                     </div>
-                    <div class="relative pt-0.5">
-                        <span class="absolute left-3 top-2 text-slate-400 font-mono text-sm">y =</span>
-                        <input type="text" id="funcInput" value="exp(x)"
-                            class="w-full bg-slate-800 border border-slate-600 rounded-lg pl-11 pr-3 py-1.5 text-sm font-mono text-white focus:outline-none focus:border-rose-400 transition"
-                            placeholder="例: exp(x), sin(x)+2, 1/x">
+                    <div class="pt-0.5">
+                        <input type="text" id="funcInput" value="x^2"
+                            class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-1.5 text-sm font-mono text-white focus:outline-none focus:border-rose-400 transition"
+                            placeholder="例: x^2, tan(x)+sin(x), x^2 + y^2 = 4">
                     </div>
                 </div>
 
@@ -97,21 +97,20 @@
                     <div class="flex items-center justify-between">
                         <label class="flex items-center gap-1.5 cursor-pointer text-xs font-medium text-slate-200">
                             <span class="w-2.5 h-2.5 rounded-full bg-purple-500 inline-block"></span>
-                            <span>関数2 <span class="text-purple-400 font-mono">g(x)</span></span>
+                            <span>式2 <span class="text-purple-400 font-mono">F₂</span></span>
                         </label>
                         <div class="flex items-center gap-2">
-                            <span id="badgeG" class="text-[10px] font-mono bg-purple-500/20 text-purple-300 px-1.5 py-0.5 rounded max-w-[120px] truncate">g(x) = 1/x</span>
+                            <span id="badgeG" class="text-[10px] font-mono bg-purple-500/20 text-purple-300 px-1.5 py-0.5 rounded max-w-[130px] truncate">x</span>
                             <div class="relative inline-block w-8 align-middle select-none transition duration-200 ease-in">
                                 <input type="checkbox" id="useGfuncToggle" checked class="toggle-checkbox absolute block w-4 h-4 rounded-full bg-white border-4 appearance-none cursor-pointer transition-all duration-200" style="top:0; left:0;"/>
                                 <label for="useGfuncToggle" class="toggle-label block overflow-hidden h-4 rounded-full bg-slate-700 cursor-pointer transition-colors duration-200"></label>
                             </div>
                         </div>
                     </div>
-                    <div id="gFuncContainer" class="relative pt-0.5">
-                        <span class="absolute left-3 top-2 text-slate-400 font-mono text-sm">y =</span>
-                        <input type="text" id="gFuncInput" value="1/x"
-                            class="w-full bg-slate-800 border border-slate-600 rounded-lg pl-11 pr-3 py-1.5 text-sm font-mono text-white focus:outline-none focus:border-purple-400 transition"
-                            placeholder="例: 1/x, log(x), sqrt(x)">
+                    <div id="gFuncContainer" class="pt-0.5">
+                        <input type="text" id="gFuncInput" value="x"
+                            class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-1.5 text-sm font-mono text-white focus:outline-none focus:border-purple-400 transition"
+                            placeholder="例: x, sin(x), y=sqrt(3)x">
                     </div>
                 </div>
 
@@ -119,41 +118,40 @@
                     <div class="flex items-center justify-between">
                         <label class="flex items-center gap-1.5 cursor-pointer text-xs font-medium text-slate-200">
                             <span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span>
-                            <span>関数3 <span class="text-amber-300 font-mono">h(x)</span>（3本目）</span>
+                            <span>式3 <span class="text-amber-300 font-mono">F₃</span>（3本目）</span>
                         </label>
                         <div class="flex items-center gap-2">
-                            <span id="badgeH" class="text-[10px] font-mono bg-amber-500/20 text-amber-200 px-1.5 py-0.5 rounded max-w-[110px] truncate hidden">h(x) = 0</span>
+                            <span id="badgeH" class="text-[10px] font-mono bg-amber-500/20 text-amber-200 px-1.5 py-0.5 rounded max-w-[110px] truncate hidden">0</span>
                             <div class="relative inline-block w-8 align-middle select-none transition duration-200 ease-in">
                                 <input type="checkbox" id="useHfuncToggle" class="toggle-checkbox absolute block w-4 h-4 rounded-full bg-white border-4 appearance-none cursor-pointer transition-all duration-200" style="top:0; left:0;"/>
                                 <label for="useHfuncToggle" class="toggle-label block overflow-hidden h-4 rounded-full bg-slate-700 cursor-pointer transition-colors duration-200"></label>
                             </div>
                         </div>
                     </div>
-                    <div id="hFuncContainer" class="relative pt-0.5 hidden">
-                        <span class="absolute left-3 top-2 text-slate-400 font-mono text-sm">y =</span>
+                    <div id="hFuncContainer" class="pt-0.5 hidden">
                         <input type="text" id="hFuncInput" value="0"
-                            class="w-full bg-slate-800 border border-slate-600 rounded-lg pl-11 pr-3 py-1.5 text-sm font-mono text-white focus:outline-none focus:border-amber-400 transition"
+                            class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-1.5 text-sm font-mono text-white focus:outline-none focus:border-amber-400 transition"
                             placeholder="例: 0, sqrt(x), cos(x)">
                     </div>
                 </div>
 
                 <div class="flex flex-wrap gap-1.5 pt-0.5">
-                    <button class="preset-btn text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-1 rounded border border-slate-700 transition font-mono" data-func="exp(x)" data-g="0" data-h="0" data-use-g="false" data-use-h="false" data-a="0" data-b="1">e^x (0..1)</button>
+                    <button class="preset-btn text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-1 rounded border border-slate-700 transition font-mono" data-func="x^2" data-g="x" data-h="0" data-use-g="true" data-use-h="false" data-a="0" data-b="1">x^2 & x (0..1)</button>
+                    <button class="preset-btn text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-1 rounded border border-slate-700 transition font-mono" data-func="tan(x)+sin(x)" data-g="sin(x)" data-h="0" data-use-g="true" data-use-h="false" data-a="0" data-b="pi/4">tan+sin & sin (0..π/4)</button>
+                    <button class="preset-btn text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-1 rounded border border-slate-700 transition font-mono" data-func="x^2 + y^2 = 4" data-g="0" data-h="0" data-use-g="false" data-use-h="false" data-a="-2" data-b="2">円 x^2+y^2=4</button>
                     <button class="preset-btn text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-1 rounded border border-slate-700 transition font-mono" data-func="1/x" data-g="0" data-h="0" data-use-g="false" data-use-h="false" data-a="1" data-b="e">1/x (1..e)</button>
-                    <button class="preset-btn text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-1 rounded border border-slate-700 transition font-mono" data-func="sin(x)" data-g="0" data-h="0" data-use-g="false" data-use-h="false" data-a="0" data-b="2pi">sin(x) (0..2π)</button>
-                    <button class="preset-btn text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-1 rounded border border-slate-700 transition font-mono" data-func="(2-sqrt(x))^2" data-g="0" data-h="0" data-use-g="false" data-use-h="false" data-a="0" data-b="4">(2-√x)^2 (0..4)</button>
                 </div>
             </div>
 
             <div class="grid grid-cols-2 gap-3">
                 <div>
-                    <label for="inputA" class="block text-xs font-medium text-slate-400 mb-1">下端 a (例: 0, e, log(2))</label>
+                    <label for="inputA" class="block text-xs font-medium text-slate-400 mb-1">下端 a (例: 0, -2, e)</label>
                     <input type="text" id="inputA" value="0"
                         class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-1.5 text-sm font-mono text-white focus:outline-none focus:border-sky-400">
                     <div id="evalAHint" class="text-[10px] font-mono text-slate-400 mt-0.5">= 0</div>
                 </div>
                 <div>
-                    <label for="inputB" class="block text-xs font-medium text-slate-400 mb-1">上端 b (例: 1, e, π)</label>
+                    <label for="inputB" class="block text-xs font-medium text-slate-400 mb-1">上端 b (例: 1, 2, π/4)</label>
                     <input type="text" id="inputB" value="1"
                         class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-1.5 text-sm font-mono text-white focus:outline-none focus:border-sky-400">
                     <div id="evalBHint" class="text-[10px] font-mono text-slate-400 mt-0.5">= 1</div>
@@ -178,20 +176,20 @@
                 </div>
             </div>
 
-            <div class="grid grid-cols-2 gap-2.5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div class="bg-gradient-to-br from-slate-800 to-slate-800/60 p-3 rounded-xl border border-amber-500/30 shadow-inner">
                     <div class="flex items-center justify-between mb-0.5">
                         <span class="text-[11px] font-medium text-amber-300">平面の面積 (S)</span>
                     </div>
-                    <div class="text-base font-bold font-mono text-white tracking-tight break-words" id="areaValue">0</div>
-                    <div class="text-[10px] font-mono text-slate-400 mt-0.5 break-words" id="areaDecValue">≈ 0.0000</div>
+                    <div class="text-sm font-bold font-mono text-white tracking-tight break-words leading-snug" id="areaValue">0</div>
+                    <div class="text-[10px] font-mono text-slate-300 mt-1 break-words leading-relaxed" id="areaDecValue">≈ 0.0000</div>
                 </div>
                 <div class="bg-gradient-to-br from-slate-800 to-slate-800/60 p-3 rounded-xl border border-sky-500/30 shadow-inner">
                     <div class="flex items-center justify-between mb-0.5">
                         <span class="text-[11px] font-medium text-sky-300">体積 (V)</span>
                     </div>
-                    <div class="text-base font-bold font-mono text-white tracking-tight break-words" id="volumeValue">0</div>
-                    <div class="text-[10px] font-mono text-sky-400 mt-0.5 break-words" id="volumePiValue">≈ 0.0000</div>
+                    <div class="text-sm font-bold font-mono text-white tracking-tight break-words leading-snug" id="volumeValue">0</div>
+                    <div class="text-[10px] font-mono text-sky-300 mt-1 break-words leading-relaxed" id="volumePiValue">≈ 0.0000</div>
                 </div>
             </div>
 
@@ -269,15 +267,15 @@
             <div class="text-[10px] font-semibold text-slate-400 mb-1">グラフの凡例</div>
             <div id="legendF" class="flex items-center gap-2 font-mono text-[11px]">
                 <span class="w-3 h-1 rounded bg-rose-500 inline-block"></span>
-                <span>f(x) = exp(x)</span>
+                <span>x^2</span>
             </div>
             <div id="legendG" class="flex items-center gap-2 font-mono text-[11px]">
                 <span class="w-3 h-1 rounded bg-purple-500 inline-block"></span>
-                <span>g(x) = 1/x</span>
+                <span>x</span>
             </div>
             <div id="legendH" class="hidden flex items-center gap-2 font-mono text-[11px]">
                 <span class="w-3 h-1 rounded bg-amber-400 inline-block"></span>
-                <span>h(x) = 0</span>
+                <span>0</span>
             </div>
         </div>
 
@@ -292,11 +290,14 @@
     </main>
 
     <script>
+        const STORAGE_KEY = 'math_volume_3d_state_v1';
+
         let scene, camera, renderer, controls;
         let solidMeshOuter = null, solidMeshInner = null, wireframeMesh = null;
         let curveLine = null, gCurveLine = null, hCurveLine = null;
         let fullCurveLine = null, fullGCurveLine = null, fullHCurveLine = null;
         let areaMesh = null, sliceMesh = null;
+        let extraGraphLines = [];
 
         let isAnimating = false;
         let currentAngleDeg = 360;
@@ -354,35 +355,203 @@
                  .replace(/＊/g, '*')
                  .replace(/／/g, '/')
                  .replace(/（/g, '(')
-                 .replace(/）/g, ')');
+                 .replace(/）/g, ')')
+                 .replace(/＝/g, '=');
             s = s.replace(/\bln\s*\(/gi, 'log(');
-            s = s.replace(/(\d+(?:\.\d+)?)\s*(pi|e|log|exp|sin|cos|tan|sqrt|cbrt|\()/gi, (m, num, next) => {
+            s = s.replace(/(\d+(?:\.\d+)?)\s*(x|y|pi|e|log|exp|sin|cos|tan|sqrt|cbrt|\()/gi, (m, num, next) => {
                 if (/^\d+(?:\.\d+)?e$/i.test(m)) return m;
                 return `${num}*${next}`;
             });
+            s = s.replace(/\)\s*(x|y|pi|e|log|exp|sin|cos|tan|sqrt|cbrt|\()/gi, ')*$1');
             return s;
+        }
+
+        function compileFormulaInput(raw) {
+            const normalized = normalizeMathExpression(raw);
+            if (!normalized.includes('=')) {
+                return { mode: 'y_expr', rawExpr: normalized, compiled: math.compile(normalized), explicitSign: false };
+            }
+
+            let sign = 1;
+            let explicitSign = false;
+            let working = normalized;
+            const signMatch = working.match(/^(.*?)\s*([+-])\s*$/);
+            if (signMatch && signMatch[1].includes('=')) {
+                sign = signMatch[2] === '-' ? -1 : 1;
+                explicitSign = true;
+                working = signMatch[1].trim();
+            }
+
+            const parts = working.split('=');
+            if (parts.length !== 2) {
+                throw new Error('等号は1つだけ使ってください');
+            }
+            const lhs = parts[0].trim();
+            const rhs = parts[1].trim();
+            if (!lhs || !rhs) {
+                throw new Error('等号の両辺を入力してください');
+            }
+
+            if (/^y$/i.test(lhs)) {
+                return { mode: 'y_expr', rawExpr: rhs, compiled: math.compile(rhs), explicitSign: false };
+            }
+            if (/^y$/i.test(rhs)) {
+                return { mode: 'y_expr', rawExpr: lhs, compiled: math.compile(lhs), explicitSign: false };
+            }
+
+            const compiledLhs = math.compile(lhs);
+            const compiledRhs = math.compile(rhs);
+
+            const evalDiff = (x, y) => {
+                const scope = { x, y, e: Math.E, pi: Math.PI };
+                const vL = compiledLhs.evaluate(scope);
+                const vR = compiledRhs.evaluate(scope);
+                if (typeof vL !== 'number' || typeof vR !== 'number') return NaN;
+                if (!Number.isFinite(vL) || !Number.isFinite(vR)) return NaN;
+                return vL - vR;
+            };
+
+            const getCoeffs = (x) => {
+                const fm1 = evalDiff(x, -1);
+                const f0 = evalDiff(x, 0);
+                const f1 = evalDiff(x, 1);
+                if (!Number.isFinite(fm1) || !Number.isFinite(f0) || !Number.isFinite(f1)) {
+                    return null;
+                }
+                const c = f0;
+                const a = 0.5 * (f1 + fm1) - c;
+                const b = 0.5 * (f1 - fm1);
+                return { a, b, c };
+            };
+
+            const testCoeffs = getCoeffs(0) ?? getCoeffs(0.5);
+            if (!testCoeffs || Math.abs(testCoeffs.a) < 1e-9) {
+                throw new Error('対応していない方程式の形です。例: x^2, x^2 + y^2 = 4');
+            }
+
+            return { mode: 'implicit_quad', rawExpr: `${lhs} - (${rhs})`, getCoeffs, sign, explicitSign };
         }
 
         function parseBoundValue(raw) {
             const trimmed = String(raw).trim();
-            if (!trimmed) return { ok: false, val: NaN };
+            if (!trimmed) return { ok: false, val: NaN, expr: '' };
             if (/^[+\-.]$/.test(trimmed) || /(log|ln|exp|sin|cos|tan|sqrt|cbrt)\s*\($/i.test(trimmed) || /[+\-*/^]$/.test(trimmed)) {
-                return { ok: false, val: NaN, incomplete: true };
+                return { ok: false, val: NaN, incomplete: true, expr: '' };
             }
             try {
                 const normalized = normalizeMathExpression(trimmed);
                 const val = math.evaluate(normalized, { e: Math.E, pi: Math.PI });
                 if (typeof val === 'number' && Number.isFinite(val) && Math.abs(val) < 1e6) {
-                    return { ok: true, val };
+                    return { ok: true, val, expr: normalized };
                 }
-                return { ok: false, val: NaN };
+                return { ok: false, val: NaN, expr: '' };
             } catch (e) {
-                return { ok: false, val: NaN, incomplete: true };
+                return { ok: false, val: NaN, incomplete: true, expr: '' };
             }
         }
 
-        function compileExpression(raw) {
-            return math.compile(normalizeMathExpression(raw));
+        function formatSymbolicResult(rawSymStr) {
+            if (!rawSymStr) return null;
+            let s = String(rawSymStr).trim();
+            if (!s || /integrate|undefined|NaN|Infinity/i.test(s)) return null;
+            s = s.replace(/\*/g, ' ')
+                 .replace(/\bpi\b/gi, 'π')
+                 .replace(/\blog\(/gi, 'log(')
+                 .replace(/sqrt\(([^()]+)\)/gi, '√($1)');
+            s = s.replace(/\s+/g, ' ').trim();
+            if (s.length > 70) return null;
+            return s;
+        }
+
+        function trySymbolicDefiniteIntegral(integrandExpr, aExpr, bExpr, expectedNumericVal) {
+            if (typeof nerdamer === 'undefined') return null;
+            try {
+                const cleanIntegrand = normalizeMathExpression(integrandExpr);
+                const antideriv = nerdamer(`integrate(${cleanIntegrand}, x)`).toString();
+                if (!antideriv || /integrate\(/i.test(antideriv)) return null;
+
+                const valAtB = nerdamer(antideriv, { x: bExpr }).evaluate().toString();
+                const valAtA = nerdamer(antideriv, { x: aExpr }).evaluate().toString();
+                const diffExpr = nerdamer(`simplify((${valAtB}) - (${valAtA}))`).toString();
+
+                const numCheck = math.evaluate(normalizeMathExpression(diffExpr), { e: Math.E, pi: Math.PI });
+                if (typeof numCheck !== 'number' || !Number.isFinite(numCheck)) return null;
+                if (Math.abs(numCheck - expectedNumericVal) > 1e-2) return null;
+
+                return formatSymbolicResult(diffExpr);
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function saveStateToStorage() {
+            try {
+                const state = {
+                    funcInput: funcInput.value,
+                    gFuncInput: gFuncInput.value,
+                    hFuncInput: hFuncInput.value,
+                    useGfuncToggle: useGfuncToggle.checked,
+                    useHfuncToggle: useHfuncToggle.checked,
+                    inputA: inputA.value,
+                    inputB: inputB.value,
+                    axis: getSelectedAxis(),
+                    currentAngleDeg,
+                    areaToggle: areaToggle.checked,
+                    wireframeToggle: wireframeToggle.checked,
+                    curveToggle: curveToggle.checked,
+                    fullGraphToggle: fullGraphToggle.checked,
+                    sliceToggle: sliceToggle.checked,
+                    sliceSlider: sliceSlider.value
+                };
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {}
+        }
+
+        function loadStateFromStorage() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return;
+                const s = JSON.parse(raw);
+                if (typeof s.funcInput === 'string') funcInput.value = s.funcInput;
+                if (typeof s.gFuncInput === 'string') gFuncInput.value = s.gFuncInput;
+                if (typeof s.hFuncInput === 'string') hFuncInput.value = s.hFuncInput;
+
+                if (typeof s.useGfuncToggle === 'boolean') {
+                    useGfuncToggle.checked = s.useGfuncToggle;
+                    gFuncContainer.classList.toggle('hidden', !useGfuncToggle.checked);
+                }
+                if (typeof s.useHfuncToggle === 'boolean') {
+                    useHfuncToggle.checked = s.useHfuncToggle;
+                    hFuncContainer.classList.toggle('hidden', !useHfuncToggle.checked);
+                }
+
+                if (typeof s.inputA === 'string') inputA.value = s.inputA;
+                if (typeof s.inputB === 'string') inputB.value = s.inputB;
+
+                if (s.axis === 'x' || s.axis === 'y') {
+                    for (const r of axisRadios) {
+                        r.checked = (r.value === s.axis);
+                    }
+                }
+
+                if (typeof s.currentAngleDeg === 'number' && Number.isFinite(s.currentAngleDeg)) {
+                    currentAngleDeg = Math.min(360, Math.max(0, s.currentAngleDeg));
+                    angleSlider.value = currentAngleDeg;
+                    angleValue.textContent = `${Math.round(currentAngleDeg)}°`;
+                }
+
+                if (typeof s.areaToggle === 'boolean') areaToggle.checked = s.areaToggle;
+                if (typeof s.wireframeToggle === 'boolean') wireframeToggle.checked = s.wireframeToggle;
+                if (typeof s.curveToggle === 'boolean') curveToggle.checked = s.curveToggle;
+                if (typeof s.fullGraphToggle === 'boolean') fullGraphToggle.checked = s.fullGraphToggle;
+                if (typeof s.sliceToggle === 'boolean') {
+                    sliceToggle.checked = s.sliceToggle;
+                    sliceControlPanel.classList.toggle('hidden', !sliceToggle.checked);
+                }
+                if (typeof s.sliceSlider === 'string' || typeof s.sliceSlider === 'number') {
+                    sliceSlider.value = s.sliceSlider;
+                }
+            } catch (e) {}
         }
 
         function initThree() {
@@ -405,12 +574,12 @@
             controls.dampingFactor = 0.05;
             controls.target.set(2, 0, 0);
 
-            scene.add(new THREE.AmbientLight(0xffffff, 0.85));
-            const dirLight1 = new THREE.DirectionalLight(0xffffff, 0.9);
+            scene.add(new THREE.AmbientLight(0xffffff, 0.9));
+            const dirLight1 = new THREE.DirectionalLight(0xffffff, 1.0);
             dirLight1.position.set(10, 15, 10);
             scene.add(dirLight1);
 
-            const dirLight2 = new THREE.DirectionalLight(0x38bdf8, 0.5);
+            const dirLight2 = new THREE.DirectionalLight(0x38bdf8, 0.55);
             dirLight2.position.set(-10, -5, -10);
             scene.add(dirLight2);
 
@@ -458,37 +627,85 @@
             return 'x';
         }
 
-        function evaluateExpr(compiled, x) {
-            if (!compiled) return NaN;
+        function evaluateModelAtXWithSign(model, x, forcedSign = null) {
+            if (!model) return NaN;
             try {
-                const val = compiled.evaluate({ x: x, e: Math.E, pi: Math.PI });
-                if (typeof val !== 'number' || !Number.isFinite(val)) return NaN;
-                if (Math.abs(val) > 1e5) return NaN;
-                return val;
+                if (model.mode === 'y_expr') {
+                    if (!model.compiled) return NaN;
+                    const rawVal = model.compiled.evaluate({ x: x, e: Math.E, pi: Math.PI });
+                    if (typeof rawVal !== 'number' || !Number.isFinite(rawVal)) return NaN;
+                    if (Math.abs(rawVal) > 1e5) return NaN;
+                    return rawVal;
+                }
+
+                if (model.mode === 'implicit_quad') {
+                    const coeffs = model.getCoeffs(x);
+                    if (!coeffs) return NaN;
+                    const { a, b, c } = coeffs;
+                    if (Math.abs(a) < 1e-9) return NaN;
+
+                    const disc = b * b - 4 * a * c;
+                    if (disc < 0) return NaN;
+                    const signToUse = forcedSign !== null ? forcedSign : model.sign;
+                    const yCenter = -b / (2 * a);
+                    const yOffset = Math.sqrt(disc) / (2 * Math.abs(a));
+                    const y = yCenter + signToUse * yOffset;
+                    if (!Number.isFinite(y) || Math.abs(y) > 1e5) return NaN;
+                    return y;
+                }
+
+                return NaN;
             } catch (e) {
                 return NaN;
             }
         }
 
-        function getBoundsAtX(x, useG, useH) {
-            const y1 = evaluateExpr(compiledFunc, x);
-            if (!Number.isFinite(y1)) return null;
+        function evaluateModelAtX(model, x) {
+            return evaluateModelAtXWithSign(model, x, null);
+        }
 
-            const vals = [y1];
+        function getModelYRangeAtX(model, x) {
+            if (!model) return [];
+            if (model.mode === 'implicit_quad' && !model.explicitSign) {
+                const yPos = evaluateModelAtXWithSign(model, x, 1);
+                const yNeg = evaluateModelAtXWithSign(model, x, -1);
+                const list = [];
+                if (Number.isFinite(yPos)) list.push(yPos);
+                if (Number.isFinite(yNeg) && Math.abs(yNeg - yPos) > 1e-9) list.push(yNeg);
+                return list;
+            }
+            const yVal = evaluateModelAtX(model, x);
+            return Number.isFinite(yVal) ? [yVal] : [];
+        }
+
+        function getBoundsAtX(x, useG, useH) {
+            const fVals = getModelYRangeAtX(compiledFunc, x);
+            if (fVals.length === 0) return null;
+
+            const vals = [...fVals];
             if (useG) {
-                const y2 = evaluateExpr(compiledGFunc, x);
-                if (!Number.isFinite(y2)) return null;
-                vals.push(y2);
+                const gVals = getModelYRangeAtX(compiledGFunc, x);
+                if (gVals.length === 0) return null;
+                vals.push(...gVals);
             }
             if (useH) {
-                const y3 = evaluateExpr(compiledHFunc, x);
-                if (!Number.isFinite(y3)) return null;
-                vals.push(y3);
+                const hVals = getModelYRangeAtX(compiledHFunc, x);
+                if (hVals.length === 0) return null;
+                vals.push(...hVals);
+            }
+
+            if (!useG && !useH && compiledFunc && compiledFunc.mode === 'implicit_quad' && !compiledFunc.explicitSign) {
+                const sorted = [...vals].sort((a, b) => b - a);
+                return {
+                    y1: fVals[0],
+                    yTop: sorted[0],
+                    yBottom: sorted[sorted.length - 1]
+                };
             }
 
             if (vals.length === 1) {
                 return {
-                    y1,
+                    y1: fVals[0],
                     yTop: Math.max(vals[0], 0),
                     yBottom: Math.min(vals[0], 0)
                 };
@@ -496,31 +713,31 @@
 
             const sorted = [...vals].sort((a, b) => b - a);
             return {
-                y1,
+                y1: fVals[0],
                 yTop: sorted[0],
                 yBottom: sorted[1]
             };
         }
 
         function updateBadgesAndLegend(fStr, gStr, hStr, useG, useH) {
-            badgeF.textContent = `f(x) = ${fStr}`;
-            legendF.innerHTML = `<span class="w-3 h-1 rounded bg-rose-500 inline-block"></span><span>f(x) = ${escapeHtml(fStr)}</span>`;
+            badgeF.textContent = fStr;
+            legendF.innerHTML = `<span class="w-3 h-1 rounded bg-rose-500 inline-block"></span><span>${escapeHtml(fStr)}</span>`;
 
             if (useG) {
-                badgeG.textContent = `g(x) = ${gStr}`;
+                badgeG.textContent = gStr;
                 badgeG.classList.remove('hidden');
                 legendG.classList.remove('hidden');
-                legendG.innerHTML = `<span class="w-3 h-1 rounded bg-purple-500 inline-block"></span><span>g(x) = ${escapeHtml(gStr)}</span>`;
+                legendG.innerHTML = `<span class="w-3 h-1 rounded bg-purple-500 inline-block"></span><span>${escapeHtml(gStr)}</span>`;
             } else {
                 badgeG.classList.add('hidden');
                 legendG.classList.add('hidden');
             }
 
             if (useH) {
-                badgeH.textContent = `h(x) = ${hStr}`;
+                badgeH.textContent = hStr;
                 badgeH.classList.remove('hidden');
                 legendH.classList.remove('hidden');
-                legendH.innerHTML = `<span class="w-3 h-1 rounded bg-amber-400 inline-block"></span><span>h(x) = ${escapeHtml(hStr)}</span>`;
+                legendH.innerHTML = `<span class="w-3 h-1 rounded bg-amber-400 inline-block"></span><span>${escapeHtml(hStr)}</span>`;
             } else {
                 badgeH.classList.add('hidden');
                 legendH.classList.add('hidden');
@@ -532,7 +749,7 @@
         }
 
         function calculateIntegrals(a, b, axis, useG, useH) {
-            const n = 1200;
+            const n = 8000;
             const h = (b - a) / n;
             let areaSum = 0;
             let volSum = 0;
@@ -574,14 +791,14 @@
             return x || 1;
         }
 
-        function toFraction(val, tolerance = 1e-6, maxDenominator = 120) {
+        function toFraction(val, tolerance = 5e-6, maxDenominator = 60) {
             if (!Number.isFinite(val)) return null;
-            if (Math.abs(val) < 1e-7) return "0";
+            if (Math.abs(val) < 1e-6) return "0";
 
             const sign = val < 0 ? "-" : "";
             const absVal = Math.abs(val);
 
-            if (Math.abs(absVal - Math.round(absVal)) < 1e-6) {
+            if (Math.abs(absVal - Math.round(absVal)) < 1e-5) {
                 return sign + Math.round(absVal).toString();
             }
 
@@ -610,193 +827,91 @@
             return null;
         }
 
-        function formatLinearTerm(coeff, symbolLabel) {
-            if (!Number.isFinite(coeff) || Math.abs(coeff) < 1e-6) return "";
-            const frac = toFraction(coeff, 1e-5, 48);
-            const termStr = frac !== null ? frac : coeff.toFixed(3);
-            if (termStr === "1") return symbolLabel;
-            if (termStr === "-1") return `-${symbolLabel}`;
-            if (termStr.includes("/")) {
-                const neg = termStr.startsWith("-");
-                const body = neg ? termStr.slice(1) : termStr;
-                const [num, den] = body.split("/");
-                const numPart = num === "1" ? symbolLabel : `${num}${symbolLabel}`;
-                return `${neg ? "-" : ""}(${numPart})/${den}`;
-            }
-            return `${termStr}${symbolLabel}`;
-        }
+        function buildSymbolicIntegrand(a, b, axis, useG, useH) {
+            if (!compiledFunc || compiledFunc.mode !== 'y_expr') return null;
+            if (useG && (!compiledGFunc || compiledGFunc.mode !== 'y_expr')) return null;
+            if (useH && (!compiledHFunc || compiledHFunc.mode !== 'y_expr')) return null;
 
-        function combineSymbolicTerms(terms) {
-            const nonEmpty = terms.filter(t => t && t.text);
-            if (nonEmpty.length === 0) return null;
-            let out = "";
-            nonEmpty.forEach((t, idx) => {
-                let body = t.text;
-                let neg = body.startsWith("-");
-                if (neg) body = body.slice(1);
-                if (idx === 0) {
-                    out += (neg ? "-" : "") + body;
-                } else {
-                    out += (neg ? " - " : " + ") + body;
-                }
-            });
-            return out;
-        }
+            const midX = (a + b) * 0.5;
+            const bounds = getBoundsAtX(midX, useG, useH);
+            if (!bounds) return null;
 
-        function detectSymbolicExpression(value, a, b) {
-            if (!Number.isFinite(value)) return null;
-            if (Math.abs(value) < 1e-7) return "0";
+            const fExpr = compiledFunc.rawExpr;
+            const gExpr = useG ? compiledGFunc.rawExpr : null;
+            const hExpr = useH ? compiledHFunc.rawExpr : null;
 
-            const directFrac = toFraction(value, 1e-6, 120);
-            if (directFrac !== null) {
-                return directFrac;
+            if (!useG && !useH) {
+                const yMid = evaluateModelAtX(compiledFunc, midX);
+                const areaIntegrand = yMid >= 0 ? `(${fExpr})` : `-(${fExpr})`;
+                const volIntegrand = axis === 'x'
+                    ? `pi * (${fExpr})^2`
+                    : `2 * pi * abs(x) * (${yMid >= 0 ? `(${fExpr})` : `-(${fExpr})`})`;
+                return { areaIntegrand, volIntegrand };
             }
 
-            const piSq = Math.PI * Math.PI;
-            for (let den = 1; den <= 12; den++) {
-                for (let k = -12; k <= 12; k++) {
-                    if (k === 0) continue;
-                    const kVal = k / den;
-                    const rem = value - kVal * piSq;
-                    const mFrac = toFraction(rem, 1e-5, 24);
-                    if (mFrac !== null) {
-                        const kTerm = formatLinearTerm(kVal, "π^2");
-                        const parts = [{ text: kTerm }];
-                        if (mFrac !== "0") parts.push({ text: mFrac });
-                        const combined = combineSymbolicTerms(parts);
-                        if (combined) return combined;
-                    }
-                }
-            }
-
-            const piRatio = value / Math.PI;
-            const piFrac = toFraction(piRatio, 1e-5, 60);
-            if (piFrac !== null && Math.abs(piFrac * Math.PI - value) < 1e-4 * Math.max(1, Math.abs(value))) {
-                if (piFrac === "1") return "π";
-                if (piFrac === "-1") return "-π";
-                return `${piFrac} π`;
-            }
-
-            const eCandidates = [
-                { val: Math.E, label: "e" },
-                { val: Math.E * Math.E, label: "e^2" },
-                { val: 1 / Math.E, label: "e⁻¹" },
-                { val: Math.exp(-2), label: "e⁻²" }
-            ];
-            for (const cand of eCandidates) {
-                for (let den = 1; den <= 12; den++) {
-                    for (let k = -12; k <= 12; k++) {
-                        if (k === 0) continue;
-                        const kVal = k / den;
-                        const rem = value - kVal * cand.val;
-                        const mFrac = toFraction(rem, 1e-5, 24);
-                        if (mFrac !== null) {
-                            const kTerm = formatLinearTerm(kVal, cand.label);
-                            const parts = [{ text: kTerm }];
-                            if (mFrac !== "0") parts.push({ text: mFrac });
-                            const combined = combineSymbolicTerms(parts);
-                            if (combined) return combined;
-                        }
-                    }
-                }
-            }
-
-            const logCandidates = [
-                { val: Math.log(2), label: "log 2" },
-                { val: Math.log(3), label: "log 3" },
-                { val: Math.log(5), label: "log 5" },
-                { val: Math.log(Math.abs(b / a) || 2), label: `log(${toFraction(Math.abs(b / a)) || "b/a"})` }
-            ];
-            for (const cand of logCandidates) {
-                if (!Number.isFinite(cand.val) || Math.abs(cand.val) < 1e-6) continue;
-                for (let den = 1; den <= 12; den++) {
-                    for (let k = -12; k <= 12; k++) {
-                        if (k === 0) continue;
-                        const kVal = k / den;
-                        const rem = value - kVal * cand.val;
-                        const mFrac = toFraction(rem, 1e-5, 24);
-                        if (mFrac !== null) {
-                            const kTerm = formatLinearTerm(kVal, cand.label);
-                            const parts = [{ text: kTerm }];
-                            if (mFrac !== "0") parts.push({ text: mFrac });
-                            const combined = combineSymbolicTerms(parts);
-                            if (combined) return combined;
-                        }
-                    }
-                }
-            }
-
-            const trigCandidates = [
-                { val: Math.sin(1), label: "sin 1" },
-                { val: Math.cos(1), label: "cos 1" },
-                { val: Math.sin(a), label: `sin(${toFraction(a) || a.toFixed(2)})` },
-                { val: Math.cos(a), label: `cos(${toFraction(a) || a.toFixed(2)})` },
-                { val: Math.sin(b), label: `sin(${toFraction(b) || b.toFixed(2)})` },
-                { val: Math.cos(b), label: `cos(${toFraction(b) || b.toFixed(2)})` }
-            ];
-            for (const cand of trigCandidates) {
-                if (!Number.isFinite(cand.val) || Math.abs(cand.val) < 1e-6) continue;
-                for (let den = 1; den <= 8; den++) {
-                    for (let k = -8; k <= 8; k++) {
-                        if (k === 0) continue;
-                        const kVal = k / den;
-                        const rem = value - kVal * cand.val;
-                        const mFrac = toFraction(rem, 1e-5, 16);
-                        if (mFrac !== null) {
-                            const kTerm = formatLinearTerm(kVal, cand.label);
-                            const parts = [{ text: kTerm }];
-                            if (mFrac !== "0") parts.push({ text: mFrac });
-                            const combined = combineSymbolicTerms(parts);
-                            if (combined) return combined;
-                        }
-                    }
-                }
+            if (useG && !useH) {
+                const yF = evaluateModelAtX(compiledFunc, midX);
+                const yG = evaluateModelAtX(compiledGFunc, midX);
+                const topExpr = yF >= yG ? `(${fExpr})` : `(${gExpr})`;
+                const botExpr = yF >= yG ? `(${gExpr})` : `(${fExpr})`;
+                const areaIntegrand = `${topExpr} - ${botExpr}`;
+                const volIntegrand = axis === 'x'
+                    ? `pi * abs((${topExpr})^2 - (${botExpr})^2)`
+                    : `2 * pi * abs(x) * (${areaIntegrand})`;
+                return { areaIntegrand, volIntegrand };
             }
 
             return null;
         }
 
-        function formatAreaDisplay(totalArea, a, b) {
-            const sym = detectSymbolicExpression(totalArea, a, b);
-            if (sym !== null) {
-                return {
-                    main: sym,
-                    sub: `≈ ${totalArea.toFixed(4)}`
-                };
-            }
-            return {
-                main: totalArea.toFixed(4),
-                sub: `∫(上-下) dx`
-            };
-        }
-
-        function formatVolumeDisplay(totalVolume, piCoeff, a, b) {
-            if (Math.abs(totalVolume) < 1e-7) {
+        function formatAreaDisplay(totalArea, a, b, aExpr, bExpr, useG, useH) {
+            if (Math.abs(totalArea) < 1e-6) {
                 return { main: "0", sub: "≈ 0.0000" };
             }
+            const decText = `≈ ${totalArea.toFixed(4)}`;
 
-            const volSym = detectSymbolicExpression(totalVolume, a, b);
-            if (volSym !== null && volSym.includes("π^2")) {
-                return { main: volSym, sub: `≈ ${totalVolume.toFixed(4)}` };
+            const symPair = buildSymbolicIntegrand(a, b, getSelectedAxis(), useG, useH);
+            if (symPair && aExpr && bExpr) {
+                const symArea = trySymbolicDefiniteIntegral(symPair.areaIntegrand, aExpr, bExpr, totalArea);
+                if (symArea) {
+                    return { main: symArea, sub: decText };
+                }
             }
 
-            const piCoeffSym = detectSymbolicExpression(piCoeff, a, b);
-            if (piCoeffSym !== null) {
-                if (piCoeffSym === "1") return { main: "π", sub: `≈ ${totalVolume.toFixed(4)}` };
-                if (piCoeffSym === "-1") return { main: "-π", sub: `≈ ${totalVolume.toFixed(4)}` };
-                const needsParens = piCoeffSym.includes(" + ") || piCoeffSym.includes(" - ");
-                const mainStr = needsParens ? `(${piCoeffSym}) π` : `${piCoeffSym} π`;
-                return { main: mainStr, sub: `≈ ${totalVolume.toFixed(4)}` };
+            const frac = toFraction(totalArea, 5e-5, 60);
+            if (frac) {
+                return { main: frac, sub: decText };
             }
 
-            if (volSym !== null) {
-                return { main: volSym, sub: `≈ ${totalVolume.toFixed(4)}` };
+            return { main: totalArea.toFixed(4), sub: "∫(上-下) dx" };
+        }
+
+        function formatVolumeDisplay(totalVolume, piCoeff, a, b, aExpr, bExpr, useG, useH) {
+            if (Math.abs(totalVolume) < 1e-6) {
+                return { main: "0", sub: "≈ 0.0000" };
+            }
+            const decText = `≈ ${totalVolume.toFixed(4)}`;
+
+            const symPair = buildSymbolicIntegrand(a, b, getSelectedAxis(), useG, useH);
+            if (symPair && aExpr && bExpr) {
+                const symVol = trySymbolicDefiniteIntegral(symPair.volIntegrand, aExpr, bExpr, totalVolume);
+                if (symVol) {
+                    return { main: symVol, sub: decText };
+                }
             }
 
-            return {
-                main: `${piCoeff.toFixed(4)} π`,
-                sub: `≈ ${totalVolume.toFixed(4)}`
-            };
+            const volFrac = toFraction(totalVolume, 5e-5, 60);
+            if (volFrac) {
+                return { main: volFrac, sub: decText };
+            }
+
+            const piFrac = toFraction(piCoeff, 5e-5, 36);
+            if (piFrac) {
+                const label = piFrac === "1" ? "π" : piFrac === "-1" ? "-π" : `${piFrac} π`;
+                return { main: label, sub: decText };
+            }
+
+            return { main: `${piCoeff.toFixed(4)} π`, sub: decText };
         }
 
         function updateSlice(a, b, axis, useG, useH) {
@@ -820,7 +935,7 @@
             const sliceMat = new THREE.MeshBasicMaterial({
                 color: 0xf59e0b,
                 transparent: true,
-                opacity: 0.7,
+                opacity: 0.75,
                 side: THREE.DoubleSide
             });
 
@@ -853,7 +968,7 @@
                 solidMeshOuter, solidMeshInner, wireframeMesh,
                 curveLine, gCurveLine, hCurveLine,
                 fullCurveLine, fullGCurveLine, fullHCurveLine,
-                areaMesh, sliceMesh
+                areaMesh, sliceMesh, ...extraGraphLines
             ];
             objects.forEach(obj => {
                 if (obj) {
@@ -866,6 +981,16 @@
             curveLine = gCurveLine = hCurveLine = null;
             fullCurveLine = fullGCurveLine = fullHCurveLine = null;
             areaMesh = sliceMesh = null;
+            extraGraphLines = [];
+        }
+
+        function addGraphLine(points, color, opacity = 1.0) {
+            const line = createSolidLine(points, color, opacity);
+            if (line) {
+                scene.add(line);
+                extraGraphLines.push(line);
+            }
+            return line;
         }
 
         function createSolidLine(points, color, opacity = 1.0) {
@@ -880,37 +1005,67 @@
             return new THREE.Line(geom, mat);
         }
 
-        function createTwoSidedLatheGeometry(points2D, axis, angleRad, segments) {
-            const nPts = points2D.length;
-            const segs = Math.max(2, segments);
+        function createClosedSolidGeometry(areaPoints, axis, angleRad, segments) {
+            const n = areaPoints.length;
+            const segs = Math.max(8, segments);
+            const isFullRotation = angleRad >= Math.PI * 2 - 1e-3;
             const verts = [];
 
-            function ptAt(s, i) {
+            const profile = [];
+            for (let i = 0; i < n; i++) {
+                profile.push({ x: areaPoints[i].x, y: areaPoints[i].yTop });
+            }
+            for (let i = n - 1; i >= 0; i--) {
+                profile.push({ x: areaPoints[i].x, y: areaPoints[i].yBottom });
+            }
+            const pCount = profile.length;
+
+            function ptAt(s, p) {
                 const theta = (s / segs) * angleRad;
                 const cosT = Math.cos(theta);
                 const sinT = Math.sin(theta);
-                const px = points2D[i].x;
-                const py = points2D[i].y;
                 if (axis === 'x') {
-                    return [px, py * cosT, py * sinT];
+                    return [p.x, p.y * cosT, p.y * sinT];
                 } else {
-                    return [px * cosT, py, -px * sinT];
+                    return [p.x * cosT, p.y, -p.x * sinT];
                 }
             }
 
-            function pushTri(p0, p1, p2) {
-                verts.push(p0[0], p0[1], p0[2], p1[0], p1[1], p1[2], p2[0], p2[1], p2[2]);
-                verts.push(p0[0], p0[1], p0[2], p2[0], p2[1], p2[2], p1[0], p1[1], p1[2]);
+            function pushQuad(p00, p10, p11, p01) {
+                verts.push(
+                    p00[0], p00[1], p00[2],
+                    p10[0], p10[1], p10[2],
+                    p01[0], p01[1], p01[2],
+                    p10[0], p10[1], p10[2],
+                    p11[0], p11[1], p11[2],
+                    p01[0], p01[1], p01[2]
+                );
             }
 
             for (let s = 0; s < segs; s++) {
-                for (let i = 0; i < nPts - 1; i++) {
-                    const p00 = ptAt(s, i);
-                    const p10 = ptAt(s + 1, i);
-                    const p11 = ptAt(s + 1, i + 1);
-                    const p01 = ptAt(s, i + 1);
-                    pushTri(p00, p10, p01);
-                    pushTri(p10, p11, p01);
+                for (let i = 0; i < pCount; i++) {
+                    const nextI = (i + 1) % pCount;
+                    const p00 = ptAt(s, profile[i]);
+                    const p10 = ptAt(s + 1, profile[i]);
+                    const p11 = ptAt(s + 1, profile[nextI]);
+                    const p01 = ptAt(s, profile[nextI]);
+                    pushQuad(p00, p10, p11, p01);
+                }
+            }
+
+            if (!isFullRotation) {
+                for (let i = 0; i < n - 1; i++) {
+                    const sTop0 = ptAt(0, { x: areaPoints[i].x, y: areaPoints[i].yTop });
+                    const sTop1 = ptAt(0, { x: areaPoints[i + 1].x, y: areaPoints[i + 1].yTop });
+                    const sBot1 = ptAt(0, { x: areaPoints[i + 1].x, y: areaPoints[i + 1].yBottom });
+                    const sBot0 = ptAt(0, { x: areaPoints[i].x, y: areaPoints[i].yBottom });
+                    pushQuad(sTop0, sTop1, sBot1, sBot0);
+
+                    const eTop0 = ptAt(segs, { x: areaPoints[i].x, y: areaPoints[i].yTop });
+                    const eTop1 = ptAt(segs, { x: areaPoints[i + 1].x, y: areaPoints[i + 1].yTop });
+                    const eBot1 = ptAt(segs, { x: areaPoints[i + 1].x, y: areaPoints[i + 1].yBottom });
+                    const eBot0 = ptAt(segs, { x: areaPoints[i].x, y: areaPoints[i].yBottom });
+                    pushQuad(eTop0, eBot0, eBot1, eTop1);
                 }
             }
 
@@ -925,14 +1080,14 @@
 
             const exprStr = funcInput.value.trim();
             if (!exprStr) {
-                showError('関数1 f(x) を入力してください。');
+                showError('式1 を入力してください。');
                 return;
             }
             try {
-                compiledFunc = compileExpression(exprStr);
-                evaluateExpr(compiledFunc, 1);
+                compiledFunc = compileFormulaInput(exprStr);
+                evaluateModelAtX(compiledFunc, 1);
             } catch (e) {
-                showError('関数1 の数式が正しくありません。例: exp(x), sin(x)+1.5, 1/x');
+                showError('式1 の書き方が正しくありません。例: x^2, tan(x)+sin(x), x^2 + y^2 = 4');
                 return;
             }
 
@@ -940,14 +1095,14 @@
             const gExprStr = gFuncInput.value.trim();
             if (useG) {
                 if (!gExprStr) {
-                    showError('関数2 g(x) を入力してください。');
+                    showError('式2 を入力してください。');
                     return;
                 }
                 try {
-                    compiledGFunc = compileExpression(gExprStr);
-                    evaluateExpr(compiledGFunc, 1);
+                    compiledGFunc = compileFormulaInput(gExprStr);
+                    evaluateModelAtX(compiledGFunc, 1);
                 } catch (e) {
-                    showError('関数2 の数式が正しくありません。例: log(x), sqrt(x), 1/x');
+                    showError('式2 の書き方が正しくありません。例: x, sin(x), y=sqrt(3)x');
                     return;
                 }
             }
@@ -956,14 +1111,14 @@
             const hExprStr = hFuncInput.value.trim();
             if (useH) {
                 if (!hExprStr) {
-                    showError('関数3 h(x) を入力してください。');
+                    showError('式3 を入力してください。');
                     return;
                 }
                 try {
-                    compiledHFunc = compileExpression(hExprStr);
-                    evaluateExpr(compiledHFunc, 1);
+                    compiledHFunc = compileFormulaInput(hExprStr);
+                    evaluateModelAtX(compiledHFunc, 1);
                 } catch (e) {
-                    showError('関数3 の数式が正しくありません。例: sqrt(x), cos(x), 1/x');
+                    showError('式3 の書き方が正しくありません。例: 0, sqrt(x), cos(x)');
                     return;
                 }
             }
@@ -975,6 +1130,8 @@
 
             evalAHint.textContent = parsedA.ok ? `≈ ${parsedA.val.toFixed(4)}` : (parsedA.incomplete ? '入力中...' : '無効');
             evalBHint.textContent = parsedB.ok ? `≈ ${parsedB.val.toFixed(4)}` : (parsedB.incomplete ? '入力中...' : '無効');
+
+            saveStateToStorage();
 
             if (!parsedA.ok || !parsedB.ok) {
                 if (!parsedA.incomplete && !parsedB.incomplete) {
@@ -994,9 +1151,11 @@
             const axis = getSelectedAxis();
             const angleRad = Math.max(0.02, (currentAngleDeg * Math.PI) / 180);
 
-            const steps = 100;
+            const steps = 120;
             const dx = (b - a) / steps;
-            const curveF3D = [], curveG3D = [], curveH3D = [];
+            const curveFPos3D = [], curveFNeg3D = [];
+            const curveGPos3D = [], curveGNeg3D = [];
+            const curveHPos3D = [], curveHNeg3D = [];
             const areaPoints = [];
 
             for (let i = 0; i <= steps; i++) {
@@ -1005,19 +1164,44 @@
                 if (!bounds) continue;
 
                 areaPoints.push({ x, yTop: bounds.yTop, yBottom: bounds.yBottom });
-                curveF3D.push(new THREE.Vector3(x, bounds.y1, 0));
-                if (useG) {
-                    const y2 = evaluateExpr(compiledGFunc, x);
-                    if (Number.isFinite(y2)) curveG3D.push(new THREE.Vector3(x, y2, 0));
+
+                if (compiledFunc && compiledFunc.mode === 'implicit_quad' && !compiledFunc.explicitSign) {
+                    const yP = evaluateModelAtXWithSign(compiledFunc, x, 1);
+                    const yN = evaluateModelAtXWithSign(compiledFunc, x, -1);
+                    if (Number.isFinite(yP)) curveFPos3D.push(new THREE.Vector3(x, yP, 0));
+                    if (Number.isFinite(yN)) curveFNeg3D.push(new THREE.Vector3(x, yN, 0));
+                } else {
+                    const y1 = evaluateModelAtX(compiledFunc, x);
+                    if (Number.isFinite(y1)) curveFPos3D.push(new THREE.Vector3(x, y1, 0));
                 }
+
+                if (useG) {
+                    if (compiledGFunc && compiledGFunc.mode === 'implicit_quad' && !compiledGFunc.explicitSign) {
+                        const yP = evaluateModelAtXWithSign(compiledGFunc, x, 1);
+                        const yN = evaluateModelAtXWithSign(compiledGFunc, x, -1);
+                        if (Number.isFinite(yP)) curveGPos3D.push(new THREE.Vector3(x, yP, 0));
+                        if (Number.isFinite(yN)) curveGNeg3D.push(new THREE.Vector3(x, yN, 0));
+                    } else {
+                        const y2 = evaluateModelAtX(compiledGFunc, x);
+                        if (Number.isFinite(y2)) curveGPos3D.push(new THREE.Vector3(x, y2, 0));
+                    }
+                }
+
                 if (useH) {
-                    const y3 = evaluateExpr(compiledHFunc, x);
-                    if (Number.isFinite(y3)) curveH3D.push(new THREE.Vector3(x, y3, 0));
+                    if (compiledHFunc && compiledHFunc.mode === 'implicit_quad' && !compiledHFunc.explicitSign) {
+                        const yP = evaluateModelAtXWithSign(compiledHFunc, x, 1);
+                        const yN = evaluateModelAtXWithSign(compiledHFunc, x, -1);
+                        if (Number.isFinite(yP)) curveHPos3D.push(new THREE.Vector3(x, yP, 0));
+                        if (Number.isFinite(yN)) curveHNeg3D.push(new THREE.Vector3(x, yN, 0));
+                    } else {
+                        const y3 = evaluateModelAtX(compiledHFunc, x);
+                        if (Number.isFinite(y3)) curveHPos3D.push(new THREE.Vector3(x, y3, 0));
+                    }
                 }
             }
 
             if (areaPoints.length < 2) {
-                showError('指定した区間 [a, b] で実数として定義できる点が見つかりません（log(x) や sqrt(x) の定義域を確認してください）。');
+                showError('指定した区間 [a, b] で実数として定義できる点が見つかりません。');
                 return;
             }
 
@@ -1041,56 +1225,42 @@
                 scene.add(areaMesh);
             }
 
-            const exactPtsTop = areaPoints.map(p => ({ x: p.x, y: p.yTop }));
-            const exactPtsBottom = areaPoints.map(p => ({ x: p.x, y: p.yBottom }));
-            const radialSegments = Math.max(8, Math.floor(56 * (currentAngleDeg / 360)));
-            const latheGeomOuter = createTwoSidedLatheGeometry(exactPtsTop, axis, angleRad, radialSegments);
+            const radialSegments = Math.max(16, Math.floor(64 * (currentAngleDeg / 360)));
+            const solidGeom = createClosedSolidGeometry(areaPoints, axis, angleRad, radialSegments);
 
             const solidColor = axis === 'x' ? 0x38bdf8 : 0x34d399;
-            const solidMatOuter = new THREE.MeshLambertMaterial({
+            const solidMat = new THREE.MeshStandardMaterial({
                 color: solidColor,
-                transparent: true,
-                opacity: 0.62,
+                roughness: 0.35,
+                metalness: 0.15,
                 side: THREE.DoubleSide,
-                depthWrite: false
+                transparent: false,
+                depthWrite: true
             });
 
-            solidMeshOuter = new THREE.Mesh(latheGeomOuter, solidMatOuter);
-            wireframeMesh = new THREE.Mesh(latheGeomOuter, new THREE.MeshBasicMaterial({
+            solidMeshOuter = new THREE.Mesh(solidGeom, solidMat);
+            wireframeMesh = new THREE.Mesh(solidGeom, new THREE.MeshBasicMaterial({
                 color: 0xffffff,
                 wireframe: true,
                 transparent: true,
-                opacity: 0.22
+                opacity: 0.2
             }));
             wireframeMesh.visible = wireframeToggle.checked;
 
             scene.add(solidMeshOuter);
             scene.add(wireframeMesh);
 
-            if (exactPtsBottom.length > 1) {
-                const latheGeomInner = createTwoSidedLatheGeometry(exactPtsBottom, axis, angleRad, radialSegments);
-                const solidMatInner = new THREE.MeshLambertMaterial({
-                    color: 0xc084fc,
-                    transparent: true,
-                    opacity: 0.48,
-                    side: THREE.DoubleSide,
-                    depthWrite: false
-                });
-                solidMeshInner = new THREE.Mesh(latheGeomInner, solidMatInner);
-                scene.add(solidMeshInner);
-            }
-
             if (curveToggle.checked) {
-                curveLine = createSolidLine(curveF3D, 0xf43f5e, 1.0);
-                if (curveLine) scene.add(curveLine);
+                curveLine = addGraphLine(curveFPos3D, 0xf43f5e, 1.0);
+                addGraphLine(curveFNeg3D, 0xf43f5e, 1.0);
 
                 if (useG) {
-                    gCurveLine = createSolidLine(curveG3D, 0xa855f7, 1.0);
-                    if (gCurveLine) scene.add(gCurveLine);
+                    gCurveLine = addGraphLine(curveGPos3D, 0xa855f7, 1.0);
+                    addGraphLine(curveGNeg3D, 0xa855f7, 1.0);
                 }
                 if (useH) {
-                    hCurveLine = createSolidLine(curveH3D, 0xfbbf24, 1.0);
-                    if (hCurveLine) scene.add(hCurveLine);
+                    hCurveLine = addGraphLine(curveHPos3D, 0xfbbf24, 1.0);
+                    addGraphLine(curveHNeg3D, 0xfbbf24, 1.0);
                 }
             }
 
@@ -1098,35 +1268,60 @@
                 const margin = Math.max(3, (b - a) * 1.5);
                 const xMin = Math.min(-6, a - margin);
                 const xMax = Math.max(6, b + margin);
-                const fullSteps = 220;
+                const fullSteps = 260;
                 const fullDx = (xMax - xMin) / fullSteps;
-                const fullPtsF = [], fullPtsG = [], fullPtsH = [];
+                const fullPtsFPos = [], fullPtsFNeg = [];
+                const fullPtsGPos = [], fullPtsGNeg = [];
+                const fullPtsHPos = [], fullPtsHNeg = [];
 
                 for (let i = 0; i <= fullSteps; i++) {
                     const x = xMin + i * fullDx;
-                    const y1 = evaluateExpr(compiledFunc, x);
-                    if (Number.isFinite(y1) && Math.abs(y1) < 25) fullPtsF.push(new THREE.Vector3(x, y1, 0));
+
+                    if (compiledFunc && compiledFunc.mode === 'implicit_quad' && !compiledFunc.explicitSign) {
+                        const yP = evaluateModelAtXWithSign(compiledFunc, x, 1);
+                        const yN = evaluateModelAtXWithSign(compiledFunc, x, -1);
+                        if (Number.isFinite(yP) && Math.abs(yP) < 25) fullPtsFPos.push(new THREE.Vector3(x, yP, 0));
+                        if (Number.isFinite(yN) && Math.abs(yN) < 25) fullPtsFNeg.push(new THREE.Vector3(x, yN, 0));
+                    } else {
+                        const y1 = evaluateModelAtX(compiledFunc, x);
+                        if (Number.isFinite(y1) && Math.abs(y1) < 25) fullPtsFPos.push(new THREE.Vector3(x, y1, 0));
+                    }
 
                     if (useG) {
-                        const y2 = evaluateExpr(compiledGFunc, x);
-                        if (Number.isFinite(y2) && Math.abs(y2) < 25) fullPtsG.push(new THREE.Vector3(x, y2, 0));
+                        if (compiledGFunc && compiledGFunc.mode === 'implicit_quad' && !compiledGFunc.explicitSign) {
+                            const yP = evaluateModelAtXWithSign(compiledGFunc, x, 1);
+                            const yN = evaluateModelAtXWithSign(compiledGFunc, x, -1);
+                            if (Number.isFinite(yP) && Math.abs(yP) < 25) fullPtsGPos.push(new THREE.Vector3(x, yP, 0));
+                            if (Number.isFinite(yN) && Math.abs(yN) < 25) fullPtsGNeg.push(new THREE.Vector3(x, yN, 0));
+                        } else {
+                            const y2 = evaluateModelAtX(compiledGFunc, x);
+                            if (Number.isFinite(y2) && Math.abs(y2) < 25) fullPtsGPos.push(new THREE.Vector3(x, y2, 0));
+                        }
                     }
+
                     if (useH) {
-                        const y3 = evaluateExpr(compiledHFunc, x);
-                        if (Number.isFinite(y3) && Math.abs(y3) < 25) fullPtsH.push(new THREE.Vector3(x, y3, 0));
+                        if (compiledHFunc && compiledHFunc.mode === 'implicit_quad' && !compiledHFunc.explicitSign) {
+                            const yP = evaluateModelAtXWithSign(compiledHFunc, x, 1);
+                            const yN = evaluateModelAtXWithSign(compiledHFunc, x, -1);
+                            if (Number.isFinite(yP) && Math.abs(yP) < 25) fullPtsHPos.push(new THREE.Vector3(x, yP, 0));
+                            if (Number.isFinite(yN) && Math.abs(yN) < 25) fullPtsHNeg.push(new THREE.Vector3(x, yN, 0));
+                        } else {
+                            const y3 = evaluateModelAtX(compiledHFunc, x);
+                            if (Number.isFinite(y3) && Math.abs(y3) < 25) fullPtsHPos.push(new THREE.Vector3(x, y3, 0));
+                        }
                     }
                 }
 
-                fullCurveLine = createSolidLine(fullPtsF, 0xfb7185, 0.9);
-                if (fullCurveLine) scene.add(fullCurveLine);
+                fullCurveLine = addGraphLine(fullPtsFPos, 0xfb7185, 0.9);
+                addGraphLine(fullPtsFNeg, 0xfb7185, 0.9);
 
                 if (useG) {
-                    fullGCurveLine = createSolidLine(fullPtsG, 0xc084fc, 0.9);
-                    if (fullGCurveLine) scene.add(fullGCurveLine);
+                    fullGCurveLine = addGraphLine(fullPtsGPos, 0xc084fc, 0.9);
+                    addGraphLine(fullPtsGNeg, 0xc084fc, 0.9);
                 }
                 if (useH) {
-                    fullHCurveLine = createSolidLine(fullPtsH, 0xfcd34d, 0.9);
-                    if (fullHCurveLine) scene.add(fullHCurveLine);
+                    fullHCurveLine = addGraphLine(fullPtsHPos, 0xfcd34d, 0.9);
+                    addGraphLine(fullPtsHNeg, 0xfcd34d, 0.9);
                 }
             }
 
@@ -1134,11 +1329,11 @@
 
             const { totalArea, totalVolume, piCoeff } = calculateIntegrals(a, b, axis, useG, useH);
 
-            const areaDisp = formatAreaDisplay(totalArea, a, b);
+            const areaDisp = formatAreaDisplay(totalArea, a, b, parsedA.expr, parsedB.expr, useG, useH);
             areaValue.textContent = areaDisp.main;
             areaDecValue.textContent = areaDisp.sub;
 
-            const volDisp = formatVolumeDisplay(totalVolume, piCoeff, a, b);
+            const volDisp = formatVolumeDisplay(totalVolume, piCoeff, a, b, parsedA.expr, parsedB.expr, useG, useH);
             volumeValue.textContent = volDisp.main;
             volumePiValue.textContent = volDisp.sub;
         }
@@ -1204,6 +1399,7 @@
         areaToggle.addEventListener('change', updateVisualization);
         wireframeToggle.addEventListener('change', () => {
             if (wireframeMesh) wireframeMesh.visible = wireframeToggle.checked;
+            saveStateToStorage();
         });
         curveToggle.addEventListener('change', updateVisualization);
         fullGraphToggle.addEventListener('change', updateVisualization);
@@ -1241,6 +1437,7 @@
         });
 
         window.onload = function () {
+            loadStateFromStorage();
             initThree();
             updateVisualization();
             animate();
