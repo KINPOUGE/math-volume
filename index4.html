@@ -543,12 +543,12 @@
             controls.dampingFactor = 0.05;
             controls.target.set(2, 0, 0);
 
-            scene.add(new THREE.AmbientLight(0xffffff, 0.85));
-            const dirLight1 = new THREE.DirectionalLight(0xffffff, 0.9);
+            scene.add(new THREE.AmbientLight(0xffffff, 0.9));
+            const dirLight1 = new THREE.DirectionalLight(0xffffff, 1.0);
             dirLight1.position.set(10, 15, 10);
             scene.add(dirLight1);
 
-            const dirLight2 = new THREE.DirectionalLight(0x38bdf8, 0.5);
+            const dirLight2 = new THREE.DirectionalLight(0x38bdf8, 0.55);
             dirLight2.position.set(-10, -5, -10);
             scene.add(dirLight2);
 
@@ -796,7 +796,7 @@
             return null;
         }
 
-        function formatCoeffWithSymbol(coeff, symbolLabel, wrapSum = true) {
+        function formatCoeffWithSymbol(coeff, symbolLabel) {
             if (!Number.isFinite(coeff) || Math.abs(coeff) < 1e-6) return null;
             const frac = toFraction(coeff, 5e-5, 24);
             if (!frac) return null;
@@ -855,7 +855,6 @@
                 pushCandidate(directFrac, numVal, true);
             }
 
-            // π の倍数（例: π/3, 4π/3, 2π）
             for (let den = 1; den <= 12; den++) {
                 for (let k = -24; k <= 24; k++) {
                     if (k === 0) continue;
@@ -869,7 +868,6 @@
                 }
             }
 
-            // π^2 の倍数（X軸回転の円・放物線などで頻出）
             const piSq = Math.PI * Math.PI;
             for (let den = 1; den <= 12; den++) {
                 for (let k = -24; k <= 24; k++) {
@@ -884,7 +882,6 @@
                 }
             }
 
-            // π と log / √3 / 有理数の組み合わせ（例: π/3 - (√3/2)log 3）
             const basisTerms = [
                 { val: Math.PI, label: "π" },
                 { val: Math.log(2), label: "log 2" },
@@ -931,7 +928,6 @@
                 }
             }
 
-            // 単一の log / √ / e の倍数
             for (const t of basisTerms) {
                 if (t.label === "π" || t.label === "e") continue;
                 for (let d = 1; d <= 8; d++) {
@@ -1030,7 +1026,7 @@
             const sliceMat = new THREE.MeshBasicMaterial({
                 color: 0xf59e0b,
                 transparent: true,
-                opacity: 0.7,
+                opacity: 0.75,
                 side: THREE.DoubleSide
             });
 
@@ -1100,37 +1096,67 @@
             return new THREE.Line(geom, mat);
         }
 
-        function createTwoSidedLatheGeometry(points2D, axis, angleRad, segments) {
-            const nPts = points2D.length;
-            const segs = Math.max(2, segments);
+        function createClosedSolidGeometry(areaPoints, axis, angleRad, segments) {
+            const n = areaPoints.length;
+            const segs = Math.max(8, segments);
+            const isFullRotation = angleRad >= Math.PI * 2 - 1e-3;
             const verts = [];
 
-            function ptAt(s, i) {
+            const profile = [];
+            for (let i = 0; i < n; i++) {
+                profile.push({ x: areaPoints[i].x, y: areaPoints[i].yTop });
+            }
+            for (let i = n - 1; i >= 0; i--) {
+                profile.push({ x: areaPoints[i].x, y: areaPoints[i].yBottom });
+            }
+            const pCount = profile.length;
+
+            function ptAt(s, p) {
                 const theta = (s / segs) * angleRad;
                 const cosT = Math.cos(theta);
                 const sinT = Math.sin(theta);
-                const px = points2D[i].x;
-                const py = points2D[i].y;
                 if (axis === 'x') {
-                    return [px, py * cosT, py * sinT];
+                    return [p.x, p.y * cosT, p.y * sinT];
                 } else {
-                    return [px * cosT, py, -px * sinT];
+                    return [p.x * cosT, p.y, -p.x * sinT];
                 }
             }
 
-            function pushTri(p0, p1, p2) {
-                verts.push(p0[0], p0[1], p0[2], p1[0], p1[1], p1[2], p2[0], p2[1], p2[2]);
-                verts.push(p0[0], p0[1], p0[2], p2[0], p2[1], p2[2], p1[0], p1[1], p1[2]);
+            function pushQuad(p00, p10, p11, p01) {
+                verts.push(
+                    p00[0], p00[1], p00[2],
+                    p10[0], p10[1], p10[2],
+                    p01[0], p01[1], p01[2],
+                    p10[0], p10[1], p10[2],
+                    p11[0], p11[1], p11[2],
+                    p01[0], p01[1], p01[2]
+                );
             }
 
             for (let s = 0; s < segs; s++) {
-                for (let i = 0; i < nPts - 1; i++) {
-                    const p00 = ptAt(s, i);
-                    const p10 = ptAt(s + 1, i);
-                    const p11 = ptAt(s + 1, i + 1);
-                    const p01 = ptAt(s, i + 1);
-                    pushTri(p00, p10, p01);
-                    pushTri(p10, p11, p01);
+                for (let i = 0; i < pCount; i++) {
+                    const nextI = (i + 1) % pCount;
+                    const p00 = ptAt(s, profile[i]);
+                    const p10 = ptAt(s + 1, profile[i]);
+                    const p11 = ptAt(s + 1, profile[nextI]);
+                    const p01 = ptAt(s, profile[nextI]);
+                    pushQuad(p00, p10, p11, p01);
+                }
+            }
+
+            if (!isFullRotation) {
+                for (let i = 0; i < n - 1; i++) {
+                    const sTop0 = ptAt(0, { x: areaPoints[i].x, y: areaPoints[i].yTop });
+                    const sTop1 = ptAt(0, { x: areaPoints[i + 1].x, y: areaPoints[i + 1].yTop });
+                    const sBot1 = ptAt(0, { x: areaPoints[i + 1].x, y: areaPoints[i + 1].yBottom });
+                    const sBot0 = ptAt(0, { x: areaPoints[i].x, y: areaPoints[i].yBottom });
+                    pushQuad(sTop0, sTop1, sBot1, sBot0);
+
+                    const eTop0 = ptAt(segs, { x: areaPoints[i].x, y: areaPoints[i].yTop });
+                    const eTop1 = ptAt(segs, { x: areaPoints[i + 1].x, y: areaPoints[i + 1].yTop });
+                    const eBot1 = ptAt(segs, { x: areaPoints[i + 1].x, y: areaPoints[i + 1].yBottom });
+                    const eBot0 = ptAt(segs, { x: areaPoints[i].x, y: areaPoints[i].yBottom });
+                    pushQuad(eTop0, eBot0, eBot1, eTop1);
                 }
             }
 
@@ -1290,44 +1316,30 @@
                 scene.add(areaMesh);
             }
 
-            const exactPtsTop = areaPoints.map(p => ({ x: p.x, y: p.yTop }));
-            const exactPtsBottom = areaPoints.map(p => ({ x: p.x, y: p.yBottom }));
-            const radialSegments = Math.max(8, Math.floor(56 * (currentAngleDeg / 360)));
-            const latheGeomOuter = createTwoSidedLatheGeometry(exactPtsTop, axis, angleRad, radialSegments);
+            const radialSegments = Math.max(16, Math.floor(64 * (currentAngleDeg / 360)));
+            const solidGeom = createClosedSolidGeometry(areaPoints, axis, angleRad, radialSegments);
 
             const solidColor = axis === 'x' ? 0x38bdf8 : 0x34d399;
-            const solidMatOuter = new THREE.MeshLambertMaterial({
+            const solidMat = new THREE.MeshStandardMaterial({
                 color: solidColor,
-                transparent: true,
-                opacity: 0.62,
+                roughness: 0.35,
+                metalness: 0.15,
                 side: THREE.DoubleSide,
-                depthWrite: false
+                transparent: false,
+                depthWrite: true
             });
 
-            solidMeshOuter = new THREE.Mesh(latheGeomOuter, solidMatOuter);
-            wireframeMesh = new THREE.Mesh(latheGeomOuter, new THREE.MeshBasicMaterial({
+            solidMeshOuter = new THREE.Mesh(solidGeom, solidMat);
+            wireframeMesh = new THREE.Mesh(solidGeom, new THREE.MeshBasicMaterial({
                 color: 0xffffff,
                 wireframe: true,
                 transparent: true,
-                opacity: 0.22
+                opacity: 0.2
             }));
             wireframeMesh.visible = wireframeToggle.checked;
 
             scene.add(solidMeshOuter);
             scene.add(wireframeMesh);
-
-            if (exactPtsBottom.length > 1) {
-                const latheGeomInner = createTwoSidedLatheGeometry(exactPtsBottom, axis, angleRad, radialSegments);
-                const solidMatInner = new THREE.MeshLambertMaterial({
-                    color: 0xc084fc,
-                    transparent: true,
-                    opacity: 0.48,
-                    side: THREE.DoubleSide,
-                    depthWrite: false
-                });
-                solidMeshInner = new THREE.Mesh(latheGeomInner, solidMatInner);
-                scene.add(solidMeshInner);
-            }
 
             if (curveToggle.checked) {
                 curveLine = addGraphLine(curveFPos3D, 0xf43f5e, 1.0);
