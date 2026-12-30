@@ -256,7 +256,7 @@
 
   <script>
     /**
-     * 全15問の中に、特別条件の4問を散りばめて配置しています。
+     * 全15問の中に、特別条件の4問と指定の6問を散りばめて配置しています。
      * 特別条件：
      *  1. 福田サザエには共感できる → 'no'（いいえ）
      *  2. 歌舞伎系の顔は好きか → 'yes'（はい）
@@ -267,8 +267,8 @@
     const QUESTIONS = [
       {
         id: 'q1',
-        text: '休日は予定を詰め込むより、気ままに過ごしたい？',
-        subtext: '直感で答えてみてください',
+        text: '紅白歌合戦は毎年見るか？',
+        subtext: '年末の過ごし方やテレビとの付き合い方について',
         specialAnswer: null
       },
       {
@@ -279,14 +279,14 @@
       },
       {
         id: 'q3',
-        text: '音楽や言葉は、歌詞やストーリーの奥深さを重視する？',
-        subtext: '好きな作品の楽しみ方をイメージ',
+        text: '毎日のニュースは必ずチェックするか？',
+        subtext: '情報収集の習慣を思い浮かべてみてください',
         specialAnswer: null
       },
       {
         id: 'q4',
-        text: '周囲からは「意外な一面がある」と言われることが多い？',
-        subtext: '周りからの印象を思い浮かべてみてください',
+        text: '休日は予定を詰め込むより、気ままに過ごしたい？',
+        subtext: '直感で答えてみてください',
         specialAnswer: null
       },
       {
@@ -297,14 +297,14 @@
       },
       {
         id: 'q6',
-        text: '会話の中では、ツッコミやユーモアで場を和ませたい？',
-        subtext: 'グループで話すときの立ち位置',
+        text: 'ビートたけしは好きか？',
+        subtext: '直感で「はい」か「いいえ」を選択',
         specialAnswer: null
       },
       {
         id: 'q7',
-        text: '一度「これだ」と思ったことは、とことん突き詰めたくなる？',
-        subtext: '趣味やこだわりに対する姿勢',
+        text: '母親には、厳しく育てられた方だ？',
+        subtext: 'ご自身の感覚で答えてみてください',
         specialAnswer: null
       },
       {
@@ -321,8 +321,8 @@
       },
       {
         id: 'q10',
-        text: '歴史や伝統、昔ながらの文化にロマンを感じる？',
-        subtext: '時代やカルチャーへの興味',
+        text: 'エンゲル係数よりも、家族の栄養を守りたい？',
+        subtext: '食生活や暮らしの優先順位をイメージ',
         specialAnswer: null
       },
       {
@@ -333,8 +333,8 @@
       },
       {
         id: 'q12',
-        text: '自分の言葉やメッセージで、人の心を動かしたい？',
-        subtext: '表現や発信に対する気持ち',
+        text: 'となりのトトロの主役は誰か言えるか？',
+        subtext: '直感で「はい」か「いいえ」を選択',
         specialAnswer: null
       },
       {
@@ -370,7 +370,7 @@
       nameClass: 'gold-shimmer'
     };
 
-    // 通常結果（20名のランダム抽選リスト）
+    // 通常結果（50名のランダム抽選リスト）
     const NORMAL_PERSONAS = [
       {
         name: '菅田将暉',
@@ -453,11 +453,11 @@
         nameClass: 'text-white drop-shadow-[0_0_18px_rgba(251,113,133,0.55)]'
       },
       {
-        name: 'サンドウィッチマン',
+        name: 'サンドイッチマン伊達みきお',
         badge: 'BEST MATCH',
-        catchphrase: '安心感と絶妙な掛け合いで心を掴む国民的コンビ',
+        catchphrase: '安心感と絶妙なツッコミで心を掴む実力派芸人',
         description:
-          '温かさや気取らない面白さを大切にするあなたには、絶妙なテンポと人情味あふれる笑いを届けるサンドウィッチマンが好相性。ホッと安心できる時間を共有できそうです。',
+          '温かさや気取らない面白さを大切にするあなたには、絶妙なテンポと人情味あふれるツッコミが魅力のサンドイッチマン伊達みきおさんが好相性。ホッと安心できる時間を共有できそうです。',
         cardClass: 'bg-gradient-to-br from-yellow-500/20 via-amber-500/10 to-slate-900/70 border-yellow-300/35',
         badgeClass: 'bg-yellow-400/20 text-yellow-200 border border-yellow-300/30',
         nameClass: 'text-white drop-shadow-[0_0_18px_rgba(250,204,21,0.55)]'
@@ -571,6 +571,306 @@
         cardClass: 'bg-gradient-to-br from-indigo-600/20 via-cyan-500/10 to-slate-900/75 border-indigo-300/35',
         badgeClass: 'bg-indigo-400/20 text-indigo-200 border border-indigo-300/30',
         nameClass: 'text-white drop-shadow-[0_0_18px_rgba(129,140,248,0.55)]'
+      },
+      {
+        name: '永野',
+        badge: 'BEST MATCH',
+        catchphrase: '突き抜けた熱量と毒舌で心をえぐる孤高の芸人',
+        description:
+          '型にはまらない爆発力や、本音のキレ味に惹かれるあなたには、独自のテンションと鋭い視点を持つ永野さんが好相性。クセになる面白さを味わえる関係です。',
+        cardClass: 'bg-gradient-to-br from-rose-600/20 via-fuchsia-500/10 to-slate-900/75 border-rose-300/35',
+        badgeClass: 'bg-rose-400/20 text-rose-200 border border-rose-300/30',
+        nameClass: 'text-white drop-shadow-[0_0_18px_rgba(244,63,94,0.55)]'
+      },
+      {
+        name: '陣内智則',
+        badge: 'BEST MATCH',
+        catchphrase: '緻密な構成力と軽妙なトークで魅せるネタ職人',
+        description:
+          '細かいディテールやテンポの良さに目が行くあなたとは、計算されたネタ構成と軽快な話術を持つ陣内智則さんがマッチ。スマートに楽しめる相性です。',
+        cardClass: 'bg-gradient-to-br from-sky-500/20 via-cyan-400/10 to-slate-900/70 border-sky-300/35',
+        badgeClass: 'bg-sky-400/20 text-sky-200 border border-sky-300/30',
+        nameClass: 'text-white drop-shadow-[0_0_18px_rgba(56,189,248,0.55)]'
+      },
+      {
+        name: '粗品',
+        badge: 'BEST MATCH',
+        catchphrase: '圧倒的ワードセンスと勝負強さを併せ持つ才人',
+        description:
+          '言葉のキレや独自のセンスを大切にするあなたには、鋭いツッコミと勝負強さを持つ粗品さんが好相性。知的な刺激と笑いが交差する相性です。',
+        cardClass: 'bg-gradient-to-br from-violet-600/20 via-indigo-500/10 to-slate-900/75 border-violet-300/35',
+        badgeClass: 'bg-violet-400/20 text-violet-200 border border-violet-300/30',
+        nameClass: 'text-white drop-shadow-[0_0_18px_rgba(167,139,250,0.55)]'
+      },
+      {
+        name: '友近',
+        badge: 'BEST MATCH',
+        catchphrase: '観察眼と憑依力で日常の人物像を描き出すマルチ芸人',
+        description:
+          '人のクセや日常のワンシーンを面白がれるあなたとは、抜群の観察眼とキャラクター表現を持つ友近さんがぴったり。見ているだけで発見がある相性です。',
+        cardClass: 'bg-gradient-to-br from-pink-500/20 via-amber-400/10 to-slate-900/70 border-pink-300/35',
+        badgeClass: 'bg-pink-400/20 text-pink-200 border border-pink-300/30',
+        nameClass: 'text-white drop-shadow-[0_0_18px_rgba(244,114,182,0.55)]'
+      },
+      {
+        name: 'チャンス大城',
+        badge: 'BEST MATCH',
+        catchphrase: '波瀾万丈の人生経験と圧倒的な人間力を持つ通好みの芸人',
+        description:
+          '表面的な肩書きよりも、生きてきた軌跡やリアルな人間味に惹かれるあなたには、唯一無二の経歴と味を持つチャンス大城さんが好相性。深い味わいを感じられる相性です。',
+        cardClass: 'bg-gradient-to-br from-amber-500/20 via-orange-600/10 to-slate-900/75 border-amber-300/35',
+        badgeClass: 'bg-amber-400/20 text-amber-200 border border-amber-300/30',
+        nameClass: 'text-white drop-shadow-[0_0_18px_rgba(251,191,36,0.55)]'
+      },
+      {
+        name: '街裏ぴんく',
+        badge: 'BEST MATCH',
+        catchphrase: '壮大な妄想と熱量で聴き手を巻き込む異色の語り手',
+        description:
+          '現実と空想のあわいや、物語の飛躍を楽しめるあなたとは、圧倒的な熱量と妄想力で引き込む街裏ぴんくさんがマッチ。予想を超えた展開を楽しめる相性です。',
+        cardClass: 'bg-gradient-to-br from-fuchsia-600/20 via-rose-500/10 to-slate-900/75 border-fuchsia-300/35',
+        badgeClass: 'bg-fuchsia-400/20 text-fuchsia-200 border border-fuchsia-300/30',
+        nameClass: 'text-white drop-shadow-[0_0_18px_rgba(232,121,249,0.55)]'
+      },
+      {
+        name: '真空ジェシカ 川北茂澄',
+        badge: 'BEST MATCH',
+        catchphrase: '予測不能なボケと飄々とした空気感を纏う奇才',
+        description:
+          '意外性やちょっとズレたユーモアにニヤリとしてしまうあなたには、予測不能な発想と飄々とした佇まいを持つ川北茂澄さんが好相性。じわじわ効いてくる面白さがあります。',
+        cardClass: 'bg-gradient-to-br from-teal-500/20 via-sky-500/10 to-slate-900/70 border-teal-300/35',
+        badgeClass: 'bg-teal-400/20 text-teal-200 border border-teal-300/30',
+        nameClass: 'text-white drop-shadow-[0_0_18px_rgba(45,212,191,0.55)]'
+      },
+      {
+        name: 'みなみかわ',
+        badge: 'BEST MATCH',
+        catchphrase: 'シニカルな目線と冷静なツッコミで空気を変える芸人',
+        description:
+          'どこか醒めた視点や、絶妙な距離感でのツッコミに共感するあなたとは、シニカルさと人間味を併せ持つみなみかわさんがマッチ。気負わず付き合える相性です。',
+        cardClass: 'bg-gradient-to-br from-slate-500/25 via-indigo-500/10 to-slate-900/80 border-slate-300/35',
+        badgeClass: 'bg-slate-400/20 text-slate-200 border border-slate-300/30',
+        nameClass: 'text-white drop-shadow-[0_0_18px_rgba(203,213,225,0.55)]'
+      },
+      {
+        name: 'サカナクション 山口一郎',
+        badge: 'BEST MATCH',
+        catchphrase: '音への執念と真摯な探究心で表現を磨き続ける音楽家',
+        description:
+          '好きなものに対して妥協せず深く掘り下げたいあなたには、音や表現への強いこだわりを持つ山口一郎さんが好相性。熱量と繊細さが響き合う相性です。',
+        cardClass: 'bg-gradient-to-br from-blue-600/20 via-cyan-500/10 to-slate-900/75 border-blue-300/35',
+        badgeClass: 'bg-blue-400/20 text-blue-200 border border-blue-300/30',
+        nameClass: 'text-white drop-shadow-[0_0_18px_rgba(96,165,250,0.55)]'
+      },
+      {
+        name: '徳川家康',
+        badge: 'BEST MATCH',
+        catchphrase: '深い忍耐力と冷静な判断力で天下を掴んだ歴史上の人物',
+        description:
+          '目先の派手さよりも、着実さや落ち着き、芯の強さを大切にするあなたには、粘り強さと先見の明を持つ徳川家康がぴったり。揺るぎない安心感をもたらす相性です。',
+        cardClass: 'bg-gradient-to-br from-amber-600/20 via-yellow-500/10 to-slate-900/75 border-amber-300/35',
+        badgeClass: 'bg-amber-400/20 text-amber-200 border border-amber-300/30',
+        nameClass: 'text-white drop-shadow-[0_0_18px_rgba(251,191,36,0.55)]'
+      },
+      {
+        name: '安藤サクラ',
+        badge: 'BEST MATCH',
+        catchphrase: '息を呑む集中力とリアルな感情表現を刻む実力派女優',
+        description:
+          '言葉の裏にある感情や、生々しい人間味に惹かれるあなたには、圧倒的な表現力を持つ安藤サクラさんが好相性。深く心に残る時間を共有できそうです。',
+        cardClass: 'bg-gradient-to-br from-rose-500/20 via-purple-500/10 to-slate-900/75 border-rose-300/35',
+        badgeClass: 'bg-rose-400/20 text-rose-200 border border-rose-300/30',
+        nameClass: 'text-white drop-shadow-[0_0_18px_rgba(251,113,133,0.55)]'
+      },
+      {
+        name: '満島ひかり',
+        badge: 'BEST MATCH',
+        catchphrase: '透明感と奔放な生命力が同居する唯一無二の表現者',
+        description:
+          '枠にはまらない自由さや、瑞々しい感性を大切にするあなたとは、独特の輝きと表現力を持つ満島ひかりさんがマッチ。新鮮な刺激を感じられる相性です。',
+        cardClass: 'bg-gradient-to-br from-cyan-500/20 via-pink-400/10 to-slate-900/75 border-cyan-300/35',
+        badgeClass: 'bg-cyan-400/20 text-cyan-200 border border-cyan-300/30',
+        nameClass: 'text-white drop-shadow-[0_0_18px_rgba(34,211,238,0.55)]'
+      },
+      {
+        name: '森山未來',
+        badge: 'BEST MATCH',
+        catchphrase: '身体表現と深い思索で独自の境地を切り拓く表現者',
+        description:
+          '感性を研ぎ澄まし、自分なりの表現を探求し続けるあなたには、繊細さと大胆さを併せ持つ森山未來さんが好相性。深い対話が生まれる相性です。',
+        cardClass: 'bg-gradient-to-br from-teal-600/20 via-indigo-500/10 to-slate-900/75 border-teal-300/35',
+        badgeClass: 'bg-teal-400/20 text-teal-200 border border-teal-300/30',
+        nameClass: 'text-white drop-shadow-[0_0_18px_rgba(45,212,191,0.55)]'
+      },
+      {
+        name: '池松壮亮',
+        badge: 'BEST MATCH',
+        catchphrase: '静謐な佇まいと確かな存在感で作品を牽引する俳優',
+        description:
+          '騒がしさよりも落ち着いた空気感や、内面の深さを好むあなたには、静かな芯の強さを持つ池松壮亮さんがぴったり。心地よい距離感で付き合える相性です。',
+        cardClass: 'bg-gradient-to-br from-slate-500/25 via-sky-500/10 to-slate-900/80 border-slate-300/35',
+        badgeClass: 'bg-slate-400/20 text-slate-200 border border-slate-300/30',
+        nameClass: 'text-white drop-shadow-[0_0_18px_rgba(203,213,225,0.55)]'
+      },
+      {
+        name: '趣里',
+        badge: 'BEST MATCH',
+        catchphrase: 'まっすぐな眼差しと繊細な感性で魅せる女優',
+        description:
+          '嘘のない誠実さや、細やかな心の動きを大切にするあなたとは、真っ直ぐな表現力を持つ趣里さんが好相性。温かく丁寧なつながりが築けそうです。',
+        cardClass: 'bg-gradient-to-br from-pink-500/20 via-violet-400/10 to-slate-900/75 border-pink-300/35',
+        badgeClass: 'bg-pink-400/20 text-pink-200 border border-pink-300/30',
+        nameClass: 'text-white drop-shadow-[0_0_18px_rgba(244,114,182,0.55)]'
+      },
+      {
+        name: '門脇麦',
+        badge: 'BEST MATCH',
+        catchphrase: '柔らかな空気と芯のある表現力で惹きつける女優',
+        description:
+          '自然体でありながら、自分の世界観を大切にしているあなたには、穏やかさと芯の強さを併せ持つ門脇麦さんがマッチ。落ち着いて過ごせる相性です。',
+        cardClass: 'bg-gradient-to-br from-emerald-500/20 via-teal-400/10 to-slate-900/75 border-emerald-300/35',
+        badgeClass: 'bg-emerald-400/20 text-emerald-200 border border-emerald-300/30',
+        nameClass: 'text-white drop-shadow-[0_0_18px_rgba(52,211,153,0.55)]'
+      },
+      {
+        name: '染谷将太',
+        badge: 'BEST MATCH',
+        catchphrase: '変幻自在の振り幅と独特のユーモアを持つ個性派俳優',
+        description:
+          '意外な展開や、ちょっとしたひねりの効いた面白さに惹かれるあなたには、幅広い表現力を持つ染谷将太さんが好相性。飽きのこない面白さがあります。',
+        cardClass: 'bg-gradient-to-br from-indigo-500/20 via-amber-400/10 to-slate-900/75 border-indigo-300/35',
+        badgeClass: 'bg-indigo-400/20 text-indigo-200 border border-indigo-300/30',
+        nameClass: 'text-white drop-shadow-[0_0_18px_rgba(129,140,248,0.55)]'
+      },
+      {
+        name: '岸井ゆきの',
+        badge: 'BEST MATCH',
+        catchphrase: '親しみやすいリアルさと確かな演技力で愛される女優',
+        description:
+          '日常のリアルな感情や、飾らない温かさを大切にするあなたには、等身大の魅力を持つ岸井ゆきのさんがぴったり。親近感のある相性です。',
+        cardClass: 'bg-gradient-to-br from-amber-500/20 via-pink-400/10 to-slate-900/75 border-amber-300/35',
+        badgeClass: 'bg-amber-400/20 text-amber-200 border border-amber-300/30',
+        nameClass: 'text-white drop-shadow-[0_0_18px_rgba(251,191,36,0.55)]'
+      },
+      {
+        name: '柄本佑',
+        badge: 'BEST MATCH',
+        catchphrase: '味わい深い存在感と独自の空気感を持つ実力派俳優',
+        description:
+          '流行に流されず、自分らしいペースや奥行きを重んじるあなたとは、独特の味わいを持つ柄本佑さんが好相性。自然体でいられる関係になりそうです。',
+        cardClass: 'bg-gradient-to-br from-stone-500/25 via-amber-500/10 to-slate-900/80 border-stone-300/35',
+        badgeClass: 'bg-stone-400/20 text-stone-200 border border-stone-300/30',
+        nameClass: 'text-white drop-shadow-[0_0_18px_rgba(214,211,209,0.55)]'
+      },
+      {
+        name: '尾野真千子',
+        badge: 'BEST MATCH',
+        catchphrase: '豪快さと繊細さをあわせ持つ情熱的な実力派女優',
+        description:
+          '真っ直ぐな気持ちや、飾らない人間味に惹かれるあなたには、力強くも繊細な魅力を持つ尾野真千子さんがマッチ。熱い共感が生まれる相性です。',
+        cardClass: 'bg-gradient-to-br from-rose-500/20 via-orange-400/10 to-slate-900/75 border-rose-300/35',
+        badgeClass: 'bg-rose-400/20 text-rose-200 border border-rose-300/30',
+        nameClass: 'text-white drop-shadow-[0_0_18px_rgba(251,113,133,0.55)]'
+      },
+      {
+        name: '田中泯',
+        badge: 'BEST MATCH',
+        catchphrase: '大地に根ざした圧倒的な存在感と表現力を放つ舞踊家・俳優',
+        description:
+          '表層的なものよりも、生き様や深い存在感に惹かれるあなたには、圧倒的なオーラを持つ田中泯さんが好相性。忘れられない印象を残す相性です。',
+        cardClass: 'bg-gradient-to-br from-amber-700/25 via-stone-600/15 to-slate-900/80 border-amber-300/35',
+        badgeClass: 'bg-amber-400/20 text-amber-200 border border-amber-300/30',
+        nameClass: 'text-white drop-shadow-[0_0_18px_rgba(245,158,11,0.55)]'
+      },
+      {
+        name: '役所広司',
+        badge: 'BEST MATCH',
+        catchphrase: '重厚な信頼感と温かみを兼ね備えた日本を代表する俳優',
+        description:
+          '誠実さや落ち着いた頼もしさを大切にするあなたには、深い包容力と重厚感を持つ役所広司さんがぴったり。安心感のある相性です。',
+        cardClass: 'bg-gradient-to-br from-sky-600/20 via-slate-500/15 to-slate-900/75 border-sky-300/35',
+        badgeClass: 'bg-sky-400/20 text-sky-200 border border-sky-300/30',
+        nameClass: 'text-white drop-shadow-[0_0_18px_rgba(56,189,248,0.55)]'
+      },
+      {
+        name: '樹木希林',
+        badge: 'BEST MATCH',
+        catchphrase: 'ユーモアと達観した視点で本質を突く名女優',
+        description:
+          '表面的な言葉よりも、物事の核心やユーモアを見つめたいあなたには、飄々とした達観と面白さを持つ樹木希林さんが好相性。ハッと気づかされる相性です。',
+        cardClass: 'bg-gradient-to-br from-purple-500/20 via-amber-400/10 to-slate-900/75 border-purple-300/35',
+        badgeClass: 'bg-purple-400/20 text-purple-200 border border-purple-300/30',
+        nameClass: 'text-white drop-shadow-[0_0_18px_rgba(192,132,252,0.55)]'
+      },
+      {
+        name: '井浦新',
+        badge: 'BEST MATCH',
+        catchphrase: '知性と柔らかな感性をあわせ持つ表現者',
+        description:
+          '丁寧な言葉や、落ち着いた思索の時間を大切にするあなたとは、知性と温かみを併せ持つ井浦新さんがマッチ。穏やかに語り合える相性です。',
+        cardClass: 'bg-gradient-to-br from-teal-500/20 via-slate-500/15 to-slate-900/75 border-teal-300/35',
+        badgeClass: 'bg-teal-400/20 text-teal-200 border border-teal-300/30',
+        nameClass: 'text-white drop-shadow-[0_0_18px_rgba(45,212,191,0.55)]'
+      },
+      {
+        name: '黒木華',
+        badge: 'BEST MATCH',
+        catchphrase: '上品な佇まいと芯のある演技力で魅了する女優',
+        description:
+          '落ち着きや品格、そして内面の強さを重んじるあなたには、静かな芯と柔らかさを持つ黒木華さんが好相性。心地よく寄り添える相性です。',
+        cardClass: 'bg-gradient-to-br from-violet-500/20 via-pink-400/10 to-slate-900/75 border-violet-300/35',
+        badgeClass: 'bg-violet-400/20 text-violet-200 border border-violet-300/30',
+        nameClass: 'text-white drop-shadow-[0_0_18px_rgba(192,132,252,0.55)]'
+      },
+      {
+        name: '荒川良々',
+        badge: 'BEST MATCH',
+        catchphrase: '独特のテンポと愛嬌で場をさらう個性派俳優',
+        description:
+          'ちょっと不思議でクセになる空気感に惹かれるあなたには、唯一無二のテンポと愛嬌を持つ荒川良々さんがぴったり。思わず笑顔になる相性です。',
+        cardClass: 'bg-gradient-to-br from-yellow-500/20 via-orange-400/10 to-slate-900/75 border-yellow-300/35',
+        badgeClass: 'bg-yellow-400/20 text-yellow-200 border border-yellow-300/30',
+        nameClass: 'text-white drop-shadow-[0_0_18px_rgba(250,204,21,0.55)]'
+      },
+      {
+        name: '滝藤賢一',
+        badge: 'BEST MATCH',
+        catchphrase: '豊かな表情と愛あるキャラクター作りで輝く俳優',
+        description:
+          '人懐っこさや、感情の豊かさを大切にしたいあなたには、表現の引き出しが多く温かい滝藤賢一さんが好相性。賑やかで楽しい関係が築けそうです。',
+        cardClass: 'bg-gradient-to-br from-orange-500/20 via-rose-400/10 to-slate-900/75 border-orange-300/35',
+        badgeClass: 'bg-orange-400/20 text-orange-200 border border-orange-300/30',
+        nameClass: 'text-white drop-shadow-[0_0_18px_rgba(251,146,60,0.55)]'
+      },
+      {
+        name: '小雪',
+        badge: 'BEST MATCH',
+        catchphrase: '凛とした美しさと自然体な暮らしぶりが魅力の女優',
+        description:
+          '自分らしい生き方や、丁寧な暮らしの感覚を持つあなたとは、凛とした佇まいと自然体な魅力を持つ小雪さんがマッチ。芯のある美しさを感じる相性です。',
+        cardClass: 'bg-gradient-to-br from-sky-500/20 via-purple-400/10 to-slate-900/75 border-sky-300/35',
+        badgeClass: 'bg-sky-400/20 text-sky-200 border border-sky-300/30',
+        nameClass: 'text-white drop-shadow-[0_0_18px_rgba(56,189,248,0.55)]'
+      },
+      {
+        name: '妻夫木聡',
+        badge: 'BEST MATCH',
+        catchphrase: '誠実さと温かみで周囲に安心感を与える俳優',
+        description:
+          '人とのつながりや、まっすぐな気持ちを大切にするあなたには、誠実で温かい人柄が伝わる妻夫木聡さんが好相性。信頼し合える関係になりやすいです。',
+        cardClass: 'bg-gradient-to-br from-emerald-500/20 via-sky-400/10 to-slate-900/75 border-emerald-300/35',
+        badgeClass: 'bg-emerald-400/20 text-emerald-200 border border-emerald-300/30',
+        nameClass: 'text-white drop-shadow-[0_0_18px_rgba(52,211,153,0.55)]'
+      },
+      {
+        name: '山田孝之',
+        badge: 'BEST MATCH',
+        catchphrase: '型破りな挑戦心と深い人間味で魅了する俳優',
+        description:
+          '常識にとらわれず、自分の道を進むエネルギーに惹かれるあなたには、大胆な挑戦と独特のユーモアを持つ山田孝之さんがぴったり。刺激的な相性です。',
+        cardClass: 'bg-gradient-to-br from-fuchsia-500/20 via-amber-500/10 to-slate-900/75 border-fuchsia-300/35',
+        badgeClass: 'bg-fuchsia-400/20 text-fuchsia-200 border border-fuchsia-300/30',
+        nameClass: 'text-white drop-shadow-[0_0_18px_rgba(232,121,249,0.55)]'
       }
     ];
 
