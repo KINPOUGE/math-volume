@@ -73,7 +73,7 @@
 
             <div class="bg-slate-800/60 border border-slate-700/80 rounded-lg p-2.5 text-[11px] text-slate-300 leading-relaxed">
                 <span class="font-semibold text-sky-300">書き方の例：</span>
-                <code class="text-sky-300">x^2</code>、<code class="text-sky-300">y=sqrt(3)x</code>、<code class="text-sky-300">x^2 + y^2 = 2^2</code>（正側/負側は末尾に <code class="text-sky-300">+</code> / <code class="text-sky-300">-</code> 指定可）のように書けます。
+                <code class="text-sky-300">x^2</code>、<code class="text-sky-300">y=sqrt(3)x</code>、<code class="text-sky-300">x^2 + y^2 = 4</code>（片側だけなら末尾に <code class="text-sky-300">+</code> / <code class="text-sky-300">-</code> 指定可）のように書けます。
             </div>
 
             <div class="space-y-2.5">
@@ -88,7 +88,7 @@
                     <div class="pt-0.5">
                         <input type="text" id="funcInput" value="x^2"
                             class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-1.5 text-sm font-mono text-white focus:outline-none focus:border-rose-400 transition"
-                            placeholder="例: x^2, exp(x), x^2 + y^2 = 2^2">
+                            placeholder="例: x^2, exp(x), x^2 + y^2 = 4">
                     </div>
                 </div>
 
@@ -109,7 +109,7 @@
                     <div id="gFuncContainer" class="pt-0.5">
                         <input type="text" id="gFuncInput" value="x"
                             class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-1.5 text-sm font-mono text-white focus:outline-none focus:border-purple-400 transition"
-                            placeholder="例: x, y=sqrt(3)x, x^2 + y^2 = 1^2">
+                            placeholder="例: x, y=sqrt(3)x, x^2 + y^2 = 1">
                     </div>
                 </div>
 
@@ -136,7 +136,7 @@
 
                 <div class="flex flex-wrap gap-1.5 pt-0.5">
                     <button class="preset-btn text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-1 rounded border border-slate-700 transition font-mono" data-func="x^2" data-g="x" data-h="0" data-use-g="true" data-use-h="false" data-a="0" data-b="1">x^2 & x (0..1)</button>
-                    <button class="preset-btn text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-1 rounded border border-slate-700 transition font-mono" data-func="x^2 + y^2 = 2^2" data-g="0" data-h="0" data-use-g="false" data-use-h="false" data-a="-2" data-b="2">円 x^2+y^2=2^2</button>
+                    <button class="preset-btn text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-1 rounded border border-slate-700 transition font-mono" data-func="x^2 + y^2 = 4" data-g="0" data-h="0" data-use-g="false" data-use-h="false" data-a="-2" data-b="2">円 x^2+y^2=4</button>
                     <button class="preset-btn text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-1 rounded border border-slate-700 transition font-mono" data-func="1/x" data-g="0" data-h="0" data-use-g="false" data-use-h="false" data-a="1" data-b="e">1/x (1..e)</button>
                     <button class="preset-btn text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-1 rounded border border-slate-700 transition font-mono" data-func="sin(x)" data-g="0" data-h="0" data-use-g="false" data-use-h="false" data-a="0" data-b="2pi">sin(x) (0..2π)</button>
                 </div>
@@ -296,6 +296,7 @@
         let curveLine = null, gCurveLine = null, hCurveLine = null;
         let fullCurveLine = null, fullGCurveLine = null, fullHCurveLine = null;
         let areaMesh = null, sliceMesh = null;
+        let extraGraphLines = [];
 
         let isAnimating = false;
         let currentAngleDeg = 360;
@@ -367,14 +368,16 @@
         function compileFormulaInput(raw) {
             const normalized = normalizeMathExpression(raw);
             if (!normalized.includes('=')) {
-                return { mode: 'y_expr', compiled: math.compile(normalized) };
+                return { mode: 'y_expr', compiled: math.compile(normalized), explicitSign: false };
             }
 
             let sign = 1;
+            let explicitSign = false;
             let working = normalized;
             const signMatch = working.match(/^(.*?)\s*([+-])\s*$/);
             if (signMatch && signMatch[1].includes('=')) {
                 sign = signMatch[2] === '-' ? -1 : 1;
+                explicitSign = true;
                 working = signMatch[1].trim();
             }
 
@@ -389,10 +392,10 @@
             }
 
             if (/^y$/i.test(lhs)) {
-                return { mode: 'y_expr', compiled: math.compile(rhs) };
+                return { mode: 'y_expr', compiled: math.compile(rhs), explicitSign: false };
             }
             if (/^y$/i.test(rhs)) {
-                return { mode: 'y_expr', compiled: math.compile(lhs) };
+                return { mode: 'y_expr', compiled: math.compile(lhs), explicitSign: false };
             }
 
             const compiledLhs = math.compile(lhs);
@@ -422,10 +425,10 @@
 
             const testCoeffs = getCoeffs(0) ?? getCoeffs(0.5);
             if (!testCoeffs || Math.abs(testCoeffs.a) < 1e-9) {
-                throw new Error('対応していない方程式の形です。例: x^2, x^2 + y^2 = 2^2');
+                throw new Error('対応していない方程式の形です。例: x^2, x^2 + y^2 = 4');
             }
 
-            return { mode: 'implicit_quad', getCoeffs, sign };
+            return { mode: 'implicit_quad', getCoeffs, sign, explicitSign };
         }
 
         function parseBoundValue(raw) {
@@ -593,7 +596,7 @@
             return 'x';
         }
 
-        function evaluateModelAtX(model, x) {
+        function evaluateModelAtXWithSign(model, x, forcedSign = null) {
             if (!model) return NaN;
             try {
                 if (model.mode === 'y_expr') {
@@ -612,9 +615,10 @@
 
                     const disc = b * b - 4 * a * c;
                     if (disc < 0) return NaN;
+                    const signToUse = forcedSign !== null ? forcedSign : model.sign;
                     const yCenter = -b / (2 * a);
                     const yOffset = Math.sqrt(disc) / (2 * Math.abs(a));
-                    const y = yCenter + model.sign * yOffset;
+                    const y = yCenter + signToUse * yOffset;
                     if (!Number.isFinite(y) || Math.abs(y) > 1e5) return NaN;
                     return y;
                 }
@@ -625,25 +629,52 @@
             }
         }
 
-        function getBoundsAtX(x, useG, useH) {
-            const y1 = evaluateModelAtX(compiledFunc, x);
-            if (!Number.isFinite(y1)) return null;
+        function evaluateModelAtX(model, x) {
+            return evaluateModelAtXWithSign(model, x, null);
+        }
 
-            const vals = [y1];
+        function getModelYRangeAtX(model, x) {
+            if (!model) return [];
+            if (model.mode === 'implicit_quad' && !model.explicitSign) {
+                const yPos = evaluateModelAtXWithSign(model, x, 1);
+                const yNeg = evaluateModelAtXWithSign(model, x, -1);
+                const list = [];
+                if (Number.isFinite(yPos)) list.push(yPos);
+                if (Number.isFinite(yNeg) && Math.abs(yNeg - yPos) > 1e-9) list.push(yNeg);
+                return list;
+            }
+            const yVal = evaluateModelAtX(model, x);
+            return Number.isFinite(yVal) ? [yVal] : [];
+        }
+
+        function getBoundsAtX(x, useG, useH) {
+            const fVals = getModelYRangeAtX(compiledFunc, x);
+            if (fVals.length === 0) return null;
+
+            const vals = [...fVals];
             if (useG) {
-                const y2 = evaluateModelAtX(compiledGFunc, x);
-                if (!Number.isFinite(y2)) return null;
-                vals.push(y2);
+                const gVals = getModelYRangeAtX(compiledGFunc, x);
+                if (gVals.length === 0) return null;
+                vals.push(...gVals);
             }
             if (useH) {
-                const y3 = evaluateModelAtX(compiledHFunc, x);
-                if (!Number.isFinite(y3)) return null;
-                vals.push(y3);
+                const hVals = getModelYRangeAtX(compiledHFunc, x);
+                if (hVals.length === 0) return null;
+                vals.push(...hVals);
+            }
+
+            if (!useG && !useH && compiledFunc && compiledFunc.mode === 'implicit_quad' && !compiledFunc.explicitSign) {
+                const sorted = [...vals].sort((a, b) => b - a);
+                return {
+                    y1: fVals[0],
+                    yTop: sorted[0],
+                    yBottom: sorted[sorted.length - 1]
+                };
             }
 
             if (vals.length === 1) {
                 return {
-                    y1,
+                    y1: fVals[0],
                     yTop: Math.max(vals[0], 0),
                     yBottom: Math.min(vals[0], 0)
                 };
@@ -651,7 +682,7 @@
 
             const sorted = [...vals].sort((a, b) => b - a);
             return {
-                y1,
+                y1: fVals[0],
                 yTop: sorted[0],
                 yBottom: sorted[1]
             };
@@ -1080,7 +1111,7 @@
                 solidMeshOuter, solidMeshInner, wireframeMesh,
                 curveLine, gCurveLine, hCurveLine,
                 fullCurveLine, fullGCurveLine, fullHCurveLine,
-                areaMesh, sliceMesh
+                areaMesh, sliceMesh, ...extraGraphLines
             ];
             objects.forEach(obj => {
                 if (obj) {
@@ -1093,6 +1124,16 @@
             curveLine = gCurveLine = hCurveLine = null;
             fullCurveLine = fullGCurveLine = fullHCurveLine = null;
             areaMesh = sliceMesh = null;
+            extraGraphLines = [];
+        }
+
+        function addGraphLine(points, color, opacity = 1.0) {
+            const line = createSolidLine(points, color, opacity);
+            if (line) {
+                scene.add(line);
+                extraGraphLines.push(line);
+            }
+            return line;
         }
 
         function createSolidLine(points, color, opacity = 1.0) {
@@ -1159,7 +1200,7 @@
                 compiledFunc = compileFormulaInput(exprStr);
                 evaluateModelAtX(compiledFunc, 1);
             } catch (e) {
-                showError('式1 の書き方が正しくありません。例: x^2, exp(x), x^2 + y^2 = 2^2');
+                showError('式1 の書き方が正しくありません。例: x^2, exp(x), x^2 + y^2 = 4');
                 return;
             }
 
@@ -1174,7 +1215,7 @@
                     compiledGFunc = compileFormulaInput(gExprStr);
                     evaluateModelAtX(compiledGFunc, 1);
                 } catch (e) {
-                    showError('式2 の書き方が正しくありません。例: x, y=sqrt(3)x, x^2 + y^2 = 1^2');
+                    showError('式2 の書き方が正しくありません。例: x, y=sqrt(3)x, x^2 + y^2 = 1');
                     return;
                 }
             }
@@ -1223,9 +1264,11 @@
             const axis = getSelectedAxis();
             const angleRad = Math.max(0.02, (currentAngleDeg * Math.PI) / 180);
 
-            const steps = 100;
+            const steps = 120;
             const dx = (b - a) / steps;
-            const curveF3D = [], curveG3D = [], curveH3D = [];
+            const curveFPos3D = [], curveFNeg3D = [];
+            const curveGPos3D = [], curveGNeg3D = [];
+            const curveHPos3D = [], curveHNeg3D = [];
             const areaPoints = [];
 
             for (let i = 0; i <= steps; i++) {
@@ -1234,14 +1277,39 @@
                 if (!bounds) continue;
 
                 areaPoints.push({ x, yTop: bounds.yTop, yBottom: bounds.yBottom });
-                curveF3D.push(new THREE.Vector3(x, bounds.y1, 0));
-                if (useG) {
-                    const y2 = evaluateModelAtX(compiledGFunc, x);
-                    if (Number.isFinite(y2)) curveG3D.push(new THREE.Vector3(x, y2, 0));
+
+                if (compiledFunc && compiledFunc.mode === 'implicit_quad' && !compiledFunc.explicitSign) {
+                    const yP = evaluateModelAtXWithSign(compiledFunc, x, 1);
+                    const yN = evaluateModelAtXWithSign(compiledFunc, x, -1);
+                    if (Number.isFinite(yP)) curveFPos3D.push(new THREE.Vector3(x, yP, 0));
+                    if (Number.isFinite(yN)) curveFNeg3D.push(new THREE.Vector3(x, yN, 0));
+                } else {
+                    const y1 = evaluateModelAtX(compiledFunc, x);
+                    if (Number.isFinite(y1)) curveFPos3D.push(new THREE.Vector3(x, y1, 0));
                 }
+
+                if (useG) {
+                    if (compiledGFunc && compiledGFunc.mode === 'implicit_quad' && !compiledGFunc.explicitSign) {
+                        const yP = evaluateModelAtXWithSign(compiledGFunc, x, 1);
+                        const yN = evaluateModelAtXWithSign(compiledGFunc, x, -1);
+                        if (Number.isFinite(yP)) curveGPos3D.push(new THREE.Vector3(x, yP, 0));
+                        if (Number.isFinite(yN)) curveGNeg3D.push(new THREE.Vector3(x, yN, 0));
+                    } else {
+                        const y2 = evaluateModelAtX(compiledGFunc, x);
+                        if (Number.isFinite(y2)) curveGPos3D.push(new THREE.Vector3(x, y2, 0));
+                    }
+                }
+
                 if (useH) {
-                    const y3 = evaluateModelAtX(compiledHFunc, x);
-                    if (Number.isFinite(y3)) curveH3D.push(new THREE.Vector3(x, y3, 0));
+                    if (compiledHFunc && compiledHFunc.mode === 'implicit_quad' && !compiledHFunc.explicitSign) {
+                        const yP = evaluateModelAtXWithSign(compiledHFunc, x, 1);
+                        const yN = evaluateModelAtXWithSign(compiledHFunc, x, -1);
+                        if (Number.isFinite(yP)) curveHPos3D.push(new THREE.Vector3(x, yP, 0));
+                        if (Number.isFinite(yN)) curveHNeg3D.push(new THREE.Vector3(x, yN, 0));
+                    } else {
+                        const y3 = evaluateModelAtX(compiledHFunc, x);
+                        if (Number.isFinite(y3)) curveHPos3D.push(new THREE.Vector3(x, y3, 0));
+                    }
                 }
             }
 
@@ -1310,16 +1378,16 @@
             }
 
             if (curveToggle.checked) {
-                curveLine = createSolidLine(curveF3D, 0xf43f5e, 1.0);
-                if (curveLine) scene.add(curveLine);
+                curveLine = addGraphLine(curveFPos3D, 0xf43f5e, 1.0);
+                addGraphLine(curveFNeg3D, 0xf43f5e, 1.0);
 
                 if (useG) {
-                    gCurveLine = createSolidLine(curveG3D, 0xa855f7, 1.0);
-                    if (gCurveLine) scene.add(gCurveLine);
+                    gCurveLine = addGraphLine(curveGPos3D, 0xa855f7, 1.0);
+                    addGraphLine(curveGNeg3D, 0xa855f7, 1.0);
                 }
                 if (useH) {
-                    hCurveLine = createSolidLine(curveH3D, 0xfbbf24, 1.0);
-                    if (hCurveLine) scene.add(hCurveLine);
+                    hCurveLine = addGraphLine(curveHPos3D, 0xfbbf24, 1.0);
+                    addGraphLine(curveHNeg3D, 0xfbbf24, 1.0);
                 }
             }
 
@@ -1327,35 +1395,60 @@
                 const margin = Math.max(3, (b - a) * 1.5);
                 const xMin = Math.min(-6, a - margin);
                 const xMax = Math.max(6, b + margin);
-                const fullSteps = 220;
+                const fullSteps = 260;
                 const fullDx = (xMax - xMin) / fullSteps;
-                const fullPtsF = [], fullPtsG = [], fullPtsH = [];
+                const fullPtsFPos = [], fullPtsFNeg = [];
+                const fullPtsGPos = [], fullPtsGNeg = [];
+                const fullPtsHPos = [], fullPtsHNeg = [];
 
                 for (let i = 0; i <= fullSteps; i++) {
                     const x = xMin + i * fullDx;
-                    const y1 = evaluateModelAtX(compiledFunc, x);
-                    if (Number.isFinite(y1) && Math.abs(y1) < 25) fullPtsF.push(new THREE.Vector3(x, y1, 0));
+
+                    if (compiledFunc && compiledFunc.mode === 'implicit_quad' && !compiledFunc.explicitSign) {
+                        const yP = evaluateModelAtXWithSign(compiledFunc, x, 1);
+                        const yN = evaluateModelAtXWithSign(compiledFunc, x, -1);
+                        if (Number.isFinite(yP) && Math.abs(yP) < 25) fullPtsFPos.push(new THREE.Vector3(x, yP, 0));
+                        if (Number.isFinite(yN) && Math.abs(yN) < 25) fullPtsFNeg.push(new THREE.Vector3(x, yN, 0));
+                    } else {
+                        const y1 = evaluateModelAtX(compiledFunc, x);
+                        if (Number.isFinite(y1) && Math.abs(y1) < 25) fullPtsFPos.push(new THREE.Vector3(x, y1, 0));
+                    }
 
                     if (useG) {
-                        const y2 = evaluateModelAtX(compiledGFunc, x);
-                        if (Number.isFinite(y2) && Math.abs(y2) < 25) fullPtsG.push(new THREE.Vector3(x, y2, 0));
+                        if (compiledGFunc && compiledGFunc.mode === 'implicit_quad' && !compiledGFunc.explicitSign) {
+                            const yP = evaluateModelAtXWithSign(compiledGFunc, x, 1);
+                            const yN = evaluateModelAtXWithSign(compiledGFunc, x, -1);
+                            if (Number.isFinite(yP) && Math.abs(yP) < 25) fullPtsGPos.push(new THREE.Vector3(x, yP, 0));
+                            if (Number.isFinite(yN) && Math.abs(yN) < 25) fullPtsGNeg.push(new THREE.Vector3(x, yN, 0));
+                        } else {
+                            const y2 = evaluateModelAtX(compiledGFunc, x);
+                            if (Number.isFinite(y2) && Math.abs(y2) < 25) fullPtsGPos.push(new THREE.Vector3(x, y2, 0));
+                        }
                     }
+
                     if (useH) {
-                        const y3 = evaluateModelAtX(compiledHFunc, x);
-                        if (Number.isFinite(y3) && Math.abs(y3) < 25) fullPtsH.push(new THREE.Vector3(x, y3, 0));
+                        if (compiledHFunc && compiledHFunc.mode === 'implicit_quad' && !compiledHFunc.explicitSign) {
+                            const yP = evaluateModelAtXWithSign(compiledHFunc, x, 1);
+                            const yN = evaluateModelAtXWithSign(compiledHFunc, x, -1);
+                            if (Number.isFinite(yP) && Math.abs(yP) < 25) fullPtsHPos.push(new THREE.Vector3(x, yP, 0));
+                            if (Number.isFinite(yN) && Math.abs(yN) < 25) fullPtsHNeg.push(new THREE.Vector3(x, yN, 0));
+                        } else {
+                            const y3 = evaluateModelAtX(compiledHFunc, x);
+                            if (Number.isFinite(y3) && Math.abs(y3) < 25) fullPtsHPos.push(new THREE.Vector3(x, y3, 0));
+                        }
                     }
                 }
 
-                fullCurveLine = createSolidLine(fullPtsF, 0xfb7185, 0.9);
-                if (fullCurveLine) scene.add(fullCurveLine);
+                fullCurveLine = addGraphLine(fullPtsFPos, 0xfb7185, 0.9);
+                addGraphLine(fullPtsFNeg, 0xfb7185, 0.9);
 
                 if (useG) {
-                    fullGCurveLine = createSolidLine(fullPtsG, 0xc084fc, 0.9);
-                    if (fullGCurveLine) scene.add(fullGCurveLine);
+                    fullGCurveLine = addGraphLine(fullPtsGPos, 0xc084fc, 0.9);
+                    addGraphLine(fullPtsGNeg, 0xc084fc, 0.9);
                 }
                 if (useH) {
-                    fullHCurveLine = createSolidLine(fullPtsH, 0xfcd34d, 0.9);
-                    if (fullHCurveLine) scene.add(fullHCurveLine);
+                    fullHCurveLine = addGraphLine(fullPtsHPos, 0xfcd34d, 0.9);
+                    addGraphLine(fullPtsHNeg, 0xfcd34d, 0.9);
                 }
             }
 
