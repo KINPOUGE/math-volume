@@ -175,20 +175,20 @@
                 </div>
             </div>
 
-            <div class="grid grid-cols-2 gap-2.5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div class="bg-gradient-to-br from-slate-800 to-slate-800/60 p-3 rounded-xl border border-amber-500/30 shadow-inner">
                     <div class="flex items-center justify-between mb-0.5">
                         <span class="text-[11px] font-medium text-amber-300">平面の面積 (S)</span>
                     </div>
-                    <div class="text-base font-bold font-mono text-white tracking-tight break-words" id="areaValue">0</div>
-                    <div class="text-[10px] font-mono text-slate-400 mt-0.5 break-words" id="areaDecValue">≈ 0.0000</div>
+                    <div class="text-sm font-bold font-mono text-white tracking-tight break-words leading-snug" id="areaValue">0</div>
+                    <div class="text-[10px] font-mono text-slate-300 mt-1 break-words leading-relaxed" id="areaDecValue">≈ 0.0000</div>
                 </div>
                 <div class="bg-gradient-to-br from-slate-800 to-slate-800/60 p-3 rounded-xl border border-sky-500/30 shadow-inner">
                     <div class="flex items-center justify-between mb-0.5">
                         <span class="text-[11px] font-medium text-sky-300">体積 (V)</span>
                     </div>
-                    <div class="text-base font-bold font-mono text-white tracking-tight break-words" id="volumeValue">0</div>
-                    <div class="text-[10px] font-mono text-sky-400 mt-0.5 break-words" id="volumePiValue">≈ 0.0000</div>
+                    <div class="text-sm font-bold font-mono text-white tracking-tight break-words leading-snug" id="volumeValue">0</div>
+                    <div class="text-[10px] font-mono text-sky-300 mt-1 break-words leading-relaxed" id="volumePiValue">≈ 0.0000</div>
                 </div>
             </div>
 
@@ -718,7 +718,7 @@
         }
 
         function calculateIntegrals(a, b, axis, useG, useH) {
-            const n = 4000;
+            const n = 8000;
             const h = (b - a) / n;
             let areaSum = 0;
             let volSum = 0;
@@ -760,9 +760,9 @@
             return x || 1;
         }
 
-        function toFraction(val, tolerance = 5e-7, maxDenominator = 60) {
+        function toFraction(val, tolerance = 5e-6, maxDenominator = 60) {
             if (!Number.isFinite(val)) return null;
-            if (Math.abs(val) < 1e-7) return "0";
+            if (Math.abs(val) < 1e-6) return "0";
 
             const sign = val < 0 ? "-" : "";
             const absVal = Math.abs(val);
@@ -796,264 +796,216 @@
             return null;
         }
 
-        function toContinuedFraction(val, maxDenominator = 120, tolerance = 1e-3) {
-            if (!Number.isFinite(val)) return null;
-            if (Math.abs(val) < 1e-7) return "0";
-
-            const sign = val < 0 ? "-" : "";
-            const absVal = Math.abs(val);
-
-            if (Math.abs(absVal - Math.round(absVal)) < 1e-5) {
-                return sign + Math.round(absVal).toString();
-            }
-
-            let h1 = 1, h2 = 0, k1 = 0, k2 = 1;
-            let b = absVal;
-            let bestNum = null, bestDen = null, bestErr = tolerance;
-
-            for (let step = 0; step < 30; step++) {
-                const a = Math.floor(b);
-                const h = a * h1 + h2;
-                const k = a * k1 + k2;
-                if (k > maxDenominator) break;
-
-                const err = Math.abs(absVal - h / k);
-                if (err < bestErr) {
-                    bestErr = err;
-                    bestNum = h;
-                    bestDen = k;
-                }
-
-                const diff = b - a;
-                if (Math.abs(diff) < 1e-12) break;
-                b = 1 / diff;
-
-                h2 = h1; h1 = h;
-                k2 = k1; k1 = k;
-            }
-
-            if (bestNum === null || bestDen === null) {
-                for (let d = 2; d <= Math.min(maxDenominator, 60); d++) {
-                    const n = Math.round(absVal * d);
-                    if (n <= 0) continue;
-                    const err = Math.abs(absVal - n / d);
-                    if (err < bestErr) {
-                        bestErr = err;
-                        bestNum = n;
-                        bestDen = d;
-                    }
-                }
-            }
-
-            if (bestNum === null || bestDen === null) return null;
-            const g = gcd(bestNum, bestDen);
-            const num = bestNum / g;
-            const den = bestDen / g;
-            return den === 1 ? `${sign}${num}` : `${sign}${num}/${den}`;
-        }
-
-        function formatLinearTerm(coeff, symbolLabel) {
-            if (!Number.isFinite(coeff) || Math.abs(coeff) < 1e-6) return "";
-            const frac = toFraction(coeff, 1e-5, 48);
-            const termStr = frac !== null ? frac : coeff.toFixed(3);
-            if (termStr === "1") return symbolLabel;
-            if (termStr === "-1") return `-${symbolLabel}`;
-            if (termStr.includes("/")) {
-                const neg = termStr.startsWith("-");
-                const body = neg ? termStr.slice(1) : termStr;
+        function formatCoeffWithSymbol(coeff, symbolLabel, wrapSum = true) {
+            if (!Number.isFinite(coeff) || Math.abs(coeff) < 1e-6) return null;
+            const frac = toFraction(coeff, 5e-5, 24);
+            if (!frac) return null;
+            if (frac === "1") return symbolLabel;
+            if (frac === "-1") return `-${symbolLabel}`;
+            if (frac.includes("/")) {
+                const neg = frac.startsWith("-");
+                const body = neg ? frac.slice(1) : frac;
                 const [num, den] = body.split("/");
-                const numPart = num === "1" ? symbolLabel : `${num}${symbolLabel}`;
+                const numPart = num === "1" ? symbolLabel : `${num} ${symbolLabel}`;
                 return `${neg ? "-" : ""}(${numPart})/${den}`;
             }
-            return `${termStr}${symbolLabel}`;
+            return `${frac} ${symbolLabel}`;
         }
 
-        function combineSymbolicTerms(terms) {
-            const nonEmpty = terms.filter(t => t && t.text);
-            if (nonEmpty.length === 0) return null;
+        function combineExprParts(parts) {
+            const valid = parts.filter(p => p && p.str && p.str !== "0");
+            if (valid.length === 0) return null;
             let out = "";
-            nonEmpty.forEach((t, idx) => {
-                let body = t.text;
-                let neg = body.startsWith("-");
-                if (neg) body = body.slice(1);
+            valid.forEach((p, idx) => {
+                let s = p.str.trim();
+                let isNeg = s.startsWith("-");
+                if (isNeg) s = s.slice(1).trim();
                 if (idx === 0) {
-                    out += (neg ? "-" : "") + body;
+                    out += (isNeg ? "-" : "") + s;
                 } else {
-                    out += (neg ? " - " : " + ") + body;
+                    out += (isNeg ? " - " : " + ") + s;
                 }
             });
             return out;
         }
 
-        function detectSymbolicExpression(value, a, b) {
-            if (!Number.isFinite(value)) return null;
-            if (Math.abs(value) < 1e-7) return "0";
+        function detectSymbolicCandidates(value, a, b) {
+            const candidates = [];
+            const seen = new Set();
 
-            const directFrac = toFraction(value, 5e-7, 60);
+            function pushCandidate(expr, exactVal, isExact) {
+                if (!expr || !Number.isFinite(exactVal)) return;
+                const err = Math.abs(exactVal - value);
+                const tol = isExact ? 5e-4 : 2e-3;
+                if (err <= tol && !seen.has(expr)) {
+                    seen.add(expr);
+                    candidates.push({ expr, err });
+                }
+            }
+
+            if (!Number.isFinite(value)) return [];
+            if (Math.abs(value) < 1e-6) {
+                return [{ expr: "0", err: Math.abs(value) }];
+            }
+
+            const directFrac = toFraction(value, 5e-5, 60);
             if (directFrac !== null) {
-                return directFrac;
+                const parts = directFrac.split("/");
+                const numVal = parts.length === 2 ? Number(parts[0]) / Number(parts[1]) : Number(directFrac);
+                pushCandidate(directFrac, numVal, true);
             }
 
-            const piSq = Math.PI * Math.PI;
-            for (let den = 1; den <= 6; den++) {
-                for (let k = -6; k <= 6; k++) {
+            // π の倍数（例: π/3, 4π/3, 2π）
+            for (let den = 1; den <= 12; den++) {
+                for (let k = -24; k <= 24; k++) {
                     if (k === 0) continue;
-                    const kVal = k / den;
-                    const rem = value - kVal * piSq;
-                    const mFrac = toFraction(rem, 1e-5, 16);
-                    if (mFrac !== null) {
-                        const kTerm = formatLinearTerm(kVal, "π^2");
-                        const parts = [{ text: kTerm }];
-                        if (mFrac !== "0") parts.push({ text: mFrac });
-                        const combined = combineSymbolicTerms(parts);
-                        if (combined) return combined;
-                    }
+                    const g = gcd(k, den);
+                    const n = k / g;
+                    const d = den / g;
+                    const val = (n * Math.PI) / d;
+                    const label = d === 1 ? (n === 1 ? "π" : n === -1 ? "-π" : `${n}π`)
+                                          : (n === 1 ? `π/${d}` : n === -1 ? `-π/${d}` : `${n}π/${d}`);
+                    pushCandidate(label, val, true);
                 }
             }
 
-            const piRatio = value / Math.PI;
-            const piFrac = toFraction(piRatio, 1e-5, 60);
-            if (piFrac !== null && Math.abs(piFrac * Math.PI - value) < 1e-4 * Math.max(1, Math.abs(value))) {
-                if (piFrac === "1") return "π";
-                if (piFrac === "-1") return "-π";
-                return `${piFrac} π`;
-            }
-
-            const eCandidates = [
-                { val: Math.E, label: "e" },
-                { val: Math.E * Math.E, label: "e^2" },
-                { val: 1 / Math.E, label: "e⁻¹" },
-                { val: Math.exp(-2), label: "e⁻²" }
-            ];
-            for (const cand of eCandidates) {
-                for (let den = 1; den <= 12; den++) {
-                    for (let k = -12; k <= 12; k++) {
-                        if (k === 0) continue;
-                        const kVal = k / den;
-                        const rem = value - kVal * cand.val;
-                        const mFrac = toFraction(rem, 1e-5, 24);
-                        if (mFrac !== null) {
-                            const kTerm = formatLinearTerm(kVal, cand.label);
-                            const parts = [{ text: kTerm }];
-                            if (mFrac !== "0") parts.push({ text: mFrac });
-                            const combined = combineSymbolicTerms(parts);
-                            if (combined) return combined;
-                        }
-                    }
+            // π^2 の倍数（X軸回転の円・放物線などで頻出）
+            const piSq = Math.PI * Math.PI;
+            for (let den = 1; den <= 12; den++) {
+                for (let k = -24; k <= 24; k++) {
+                    if (k === 0) continue;
+                    const g = gcd(k, den);
+                    const n = k / g;
+                    const d = den / g;
+                    const val = (n * piSq) / d;
+                    const label = d === 1 ? (n === 1 ? "π²" : n === -1 ? "-π²" : `${n}π²`)
+                                          : (n === 1 ? `π²/${d}` : n === -1 ? `-π²/${d}` : `${n}π²/${d}`);
+                    pushCandidate(label, val, true);
                 }
             }
 
-            const logCandidates = [
+            // π と log / √3 / 有理数の組み合わせ（例: π/3 - (√3/2)log 3）
+            const basisTerms = [
+                { val: Math.PI, label: "π" },
                 { val: Math.log(2), label: "log 2" },
                 { val: Math.log(3), label: "log 3" },
                 { val: Math.log(5), label: "log 5" },
-                { val: Math.log(Math.abs(b / a) || 2), label: `log(${toFraction(Math.abs(b / a)) || "b/a"})` }
+                { val: Math.sqrt(3), label: "√3" },
+                { val: Math.sqrt(2), label: "√2" },
+                { val: Math.E, label: "e" }
             ];
-            for (const cand of logCandidates) {
-                if (!Number.isFinite(cand.val) || Math.abs(cand.val) < 1e-6) continue;
-                for (let den = 1; den <= 12; den++) {
-                    for (let k = -12; k <= 12; k++) {
-                        if (k === 0) continue;
-                        const kVal = k / den;
-                        const rem = value - kVal * cand.val;
-                        const mFrac = toFraction(rem, 1e-5, 24);
-                        if (mFrac !== null) {
-                            const kTerm = formatLinearTerm(kVal, cand.label);
-                            const parts = [{ text: kTerm }];
-                            if (mFrac !== "0") parts.push({ text: mFrac });
-                            const combined = combineSymbolicTerms(parts);
-                            if (combined) return combined;
+
+            for (let i = 0; i < basisTerms.length; i++) {
+                for (let j = i + 1; j < basisTerms.length; j++) {
+                    const t1 = basisTerms[i];
+                    const t2 = basisTerms[j];
+                    for (let d1 = 1; d1 <= 6; d1++) {
+                        for (let n1 = -6; n1 <= 6; n1++) {
+                            if (n1 === 0) continue;
+                            const c1 = n1 / d1;
+                            const rem = value - c1 * t1.val;
+                            for (let d2 = 1; d2 <= 6; d2++) {
+                                for (let n2 = -6; n2 <= 6; n2++) {
+                                    if (n2 === 0) continue;
+                                    const c2 = n2 / d2;
+                                    const approx = c1 * t1.val + c2 * t2.val;
+                                    if (Math.abs(approx - value) < 1e-3) {
+                                        const s1 = formatCoeffWithSymbol(c1, t1.label);
+                                        const s2 = formatCoeffWithSymbol(c2, t2.label);
+                                        const combined = combineExprParts([{ str: s1 }, { str: s2 }]);
+                                        if (combined) pushCandidate(combined, approx, false);
+                                    }
+                                }
+                            }
+                            const remFrac = toFraction(rem, 5e-4, 12);
+                            if (remFrac && remFrac !== "0") {
+                                const rParts = remFrac.split("/");
+                                const rNum = rParts.length === 2 ? Number(rParts[0]) / Number(rParts[1]) : Number(remFrac);
+                                const approx = c1 * t1.val + rNum;
+                                const s1 = formatCoeffWithSymbol(c1, t1.label);
+                                const combined = combineExprParts([{ str: s1 }, { str: remFrac }]);
+                                if (combined) pushCandidate(combined, approx, false);
+                            }
                         }
                     }
                 }
             }
 
-            const trigCandidates = [
-                { val: Math.sin(1), label: "sin 1" },
-                { val: Math.cos(1), label: "cos 1" },
-                { val: Math.sin(a), label: `sin(${toFraction(a) || a.toFixed(2)})` },
-                { val: Math.cos(a), label: `cos(${toFraction(a) || a.toFixed(2)})` },
-                { val: Math.sin(b), label: `sin(${toFraction(b) || b.toFixed(2)})` },
-                { val: Math.cos(b), label: `cos(${toFraction(b) || b.toFixed(2)})` }
-            ];
-            for (const cand of trigCandidates) {
-                if (!Number.isFinite(cand.val) || Math.abs(cand.val) < 1e-6) continue;
-                for (let den = 1; den <= 8; den++) {
-                    for (let k = -8; k <= 8; k++) {
-                        if (k === 0) continue;
-                        const kVal = k / den;
-                        const rem = value - kVal * cand.val;
-                        const mFrac = toFraction(rem, 1e-5, 16);
-                        if (mFrac !== null) {
-                            const kTerm = formatLinearTerm(kVal, cand.label);
-                            const parts = [{ text: kTerm }];
-                            if (mFrac !== "0") parts.push({ text: mFrac });
-                            const combined = combineSymbolicTerms(parts);
-                            if (combined) return combined;
-                        }
+            // 単一の log / √ / e の倍数
+            for (const t of basisTerms) {
+                if (t.label === "π" || t.label === "e") continue;
+                for (let d = 1; d <= 8; d++) {
+                    for (let n = -8; n <= 8; n++) {
+                        if (n === 0) continue;
+                        const c = n / d;
+                        const approx = c * t.val;
+                        const s = formatCoeffWithSymbol(c, t.label);
+                        if (s) pushCandidate(s, approx, false);
                     }
                 }
             }
 
-            return null;
+            candidates.sort((a, b) => a.err - b.err);
+            return candidates.slice(0, 3).map(c => c.expr);
         }
 
         function formatAreaDisplay(totalArea, a, b) {
-            const sym = detectSymbolicExpression(totalArea, a, b);
-            if (sym !== null) {
-                return {
-                    main: sym,
-                    sub: `≈ ${totalArea.toFixed(4)}`
-                };
+            if (Math.abs(totalArea) < 1e-6) {
+                return { main: "0", sub: "≈ 0.0000" };
             }
+            const cands = detectSymbolicCandidates(totalArea, a, b);
+            const decText = `≈ ${totalArea.toFixed(4)}`;
 
-            const approxFrac = toContinuedFraction(totalArea, 120, 1e-3);
-            if (approxFrac !== null) {
+            if (cands.length > 0) {
+                const others = cands.slice(1);
+                const altText = others.length > 0 ? ` / または ${others.join(" / ")}` : "";
                 return {
-                    main: approxFrac,
-                    sub: `≈ ${totalArea.toFixed(4)}`
+                    main: cands[0],
+                    sub: `${decText}${altText}`
                 };
             }
 
             return {
                 main: totalArea.toFixed(4),
-                sub: `∫(上-下) dx`
+                sub: "∫(上-下) dx"
             };
         }
 
         function formatVolumeDisplay(totalVolume, piCoeff, a, b) {
-            if (Math.abs(totalVolume) < 1e-7) {
+            if (Math.abs(totalVolume) < 1e-6) {
                 return { main: "0", sub: "≈ 0.0000" };
             }
 
-            const volSym = detectSymbolicExpression(totalVolume, a, b);
-            if (volSym !== null && volSym.includes("π^2")) {
-                return { main: volSym, sub: `≈ ${totalVolume.toFixed(4)}` };
+            const volCands = detectSymbolicCandidates(totalVolume, a, b);
+            const coeffCands = detectSymbolicCandidates(piCoeff, a, b).map(expr => {
+                if (expr === "1") return "π";
+                if (expr === "-1") return "-π";
+                const needsParen = expr.includes(" + ") || expr.includes(" - ");
+                return needsParen ? `(${expr}) π` : `${expr} π`;
+            });
+
+            const merged = [];
+            const seen = new Set();
+            for (const item of [...volCands, ...coeffCands]) {
+                if (item && !seen.has(item)) {
+                    seen.add(item);
+                    merged.push(item);
+                }
             }
 
-            const piCoeffSym = detectSymbolicExpression(piCoeff, a, b);
-            if (piCoeffSym !== null) {
-                if (piCoeffSym === "1") return { main: "π", sub: `≈ ${totalVolume.toFixed(4)}` };
-                if (piCoeffSym === "-1") return { main: "-π", sub: `≈ ${totalVolume.toFixed(4)}` };
-                const needsParens = piCoeffSym.includes(" + ") || piCoeffSym.includes(" - ");
-                const mainStr = needsParens ? `(${piCoeffSym}) π` : `${piCoeffSym} π`;
-                return { main: mainStr, sub: `≈ ${totalVolume.toFixed(4)}` };
-            }
-
-            const coeffFrac = toContinuedFraction(piCoeff, 120, 1e-3);
-            if (coeffFrac !== null) {
-                if (coeffFrac === "1") return { main: "π", sub: `≈ ${totalVolume.toFixed(4)}` };
-                if (coeffFrac === "-1") return { main: "-π", sub: `≈ ${totalVolume.toFixed(4)}` };
-                return { main: `${coeffFrac} π`, sub: `≈ ${totalVolume.toFixed(4)}` };
-            }
-
-            if (volSym !== null) {
-                return { main: volSym, sub: `≈ ${totalVolume.toFixed(4)}` };
+            const decText = `≈ ${totalVolume.toFixed(4)}`;
+            if (merged.length > 0) {
+                const others = merged.slice(1, 3);
+                const altText = others.length > 0 ? ` / または ${others.join(" / ")}` : "";
+                return {
+                    main: merged[0],
+                    sub: `${decText}${altText}`
+                };
             }
 
             return {
                 main: `${piCoeff.toFixed(4)} π`,
-                sub: `≈ ${totalVolume.toFixed(4)}`
+                sub: decText
             };
         }
 
