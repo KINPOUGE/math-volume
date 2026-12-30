@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>あなたと相性のいい芸能人診断</title>
+  <title>あなたと相性のいい芸能人・人物診断</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -100,7 +100,7 @@
     <!-- ヘッダー -->
     <div class="flex items-center justify-between gap-2 mb-6">
       <span class="inline-flex items-center gap-1.5 text-xs font-bold tracking-wider uppercase px-3 py-1 rounded-full bg-amber-400/20 text-amber-300 border border-amber-300/30">
-        CELEBRITY MATCH
+        PERSONA MATCH
       </span>
       <button
         id="reset-top-btn"
@@ -117,12 +117,12 @@
         <h1 class="text-2xl sm:text-3xl font-black leading-tight tracking-tight">
           あなたと本当に相性がいい<br />
           <span class="text-transparent bg-clip-text bg-gradient-to-r from-pink-400 via-amber-300 to-sky-400">
-            芸能人相性診断
+            相性診断
           </span>
         </h1>
         <p class="text-sm sm:text-base text-slate-300 leading-relaxed">
           全15問の「はい／いいえ」と最後の質問に答えるだけ！<br />
-          あなたの価値観や感性にぴったり合う芸能人を導き出します。
+          あなたの価値観や感性にぴったり合う人物を導き出します。
         </p>
       </div>
 
@@ -222,7 +222,7 @@
       <div class="w-14 h-14 mx-auto rounded-full border-4 border-amber-300/30 border-t-amber-300 animate-spin"></div>
       <div class="space-y-1">
         <p id="loading-title" class="text-xl font-black text-white">回答を分析中…</p>
-        <p id="loading-sub" class="text-xs sm:text-sm text-slate-300">あなたと相性ぴったりの芸能人を検索しています</p>
+        <p id="loading-sub" class="text-xs sm:text-sm text-slate-300">あなたと相性ぴったりの人物を検索しています</p>
       </div>
     </section>
 
@@ -230,7 +230,7 @@
     <section id="result-screen" class="hidden text-center space-y-6 py-2">
       <div id="result-card" class="rounded-3xl p-6 sm:p-8 border transition-all space-y-4">
         <p id="result-badge" class="inline-block text-xs font-extrabold tracking-widest uppercase px-3.5 py-1 rounded-full"></p>
-        <p class="text-xs sm:text-sm text-slate-300 font-medium">あなたと相性がいい芸能人は…</p>
+        <p class="text-xs sm:text-sm text-slate-300 font-medium">あなたと相性がいいのは…</p>
 
         <!-- バシッと大きく飛び出す名前 -->
         <div class="py-2">
@@ -256,7 +256,6 @@
 
   <script>
     /**
-     * 【カスタマイズ設定】
      * 全15問の中に、特別条件の4問を散りばめて配置しています。
      * 特別条件：
      *  1. 福田サザエには共感できる → 'no'（いいえ）
@@ -271,105 +270,150 @@
         text: '休日は予定を詰め込むより、気ままに過ごしたい？',
         subtext: '直感で答えてみてください',
         specialAnswer: null,
-        weights: { yes: { hoshino: 2, narita: 1 }, no: { yokohama: 2, oizumi: 1 } }
+        weights: {
+          yes: { hoshino: 2, aimyon: 2, fujii: 2, murasaki: 1 },
+          no: { yokohama: 2, oda: 2, koizumi: 2, tanaka: 1 }
+        }
       },
       {
         id: 'q2',
         text: '福田サザエには共感できる？',
         subtext: '日常の行動や考え方について直感で選択',
-        specialAnswer: 'no', // 1つ目の特別条件：いいえ
-        weights: { yes: { ayase: 2, yoshitaka: 2 }, no: { suda: 1, nagasawa: 1 } }
+        specialAnswer: 'no',
+        weights: {
+          yes: { ayase: 2, yoshitaka: 2, sandwich: 2 },
+          no: { suda: 1, nagasawa: 1, yonezu: 1, ryoma: 1 }
+        }
       },
       {
         id: 'q3',
-        text: '音楽や映画は、歌詞やストーリーの奥深さを重視する？',
+        text: '音楽や言葉は、歌詞やストーリーの奥深さを重視する？',
         subtext: '好きな作品の楽しみ方をイメージ',
         specialAnswer: null,
-        weights: { yes: { hoshino: 2, suda: 2 }, no: { oizumi: 2, yoshitaka: 1 } }
+        weights: {
+          yes: { yonezu: 3, aimyon: 2, utada: 2, murasaki: 2 },
+          no: { sandwich: 2, oizumi: 2, tanaka: 2 }
+        }
       },
       {
         id: 'q4',
-        text: '友だちからは「意外な一面がある」と言われることが多い？',
+        text: '周囲からは「意外な一面がある」と言われることが多い？',
         subtext: '周りからの印象を思い浮かべてみてください',
         specialAnswer: null,
-        weights: { yes: { suda: 2, nakano: 2 }, no: { ayase: 1, yokohama: 1 } }
+        weights: {
+          yes: { suda: 2, nakano: 2, wakabayashi: 2, utada: 1 },
+          no: { ayase: 1, sandwich: 1, koizumi: 1 }
+        }
       },
       {
         id: 'q5',
         text: '歌舞伎系の顔は好きか？',
         subtext: 'くっきりとした目鼻立ちや彫りの深い顔立ちの印象',
-        specialAnswer: 'yes', // 2つ目の特別条件：はい
-        weights: { yes: { yokohama: 2, nagasawa: 1 }, no: { hoshino: 1, nakano: 1 } }
+        specialAnswer: 'yes',
+        weights: {
+          yes: { yokohama: 2, nagasawa: 1, oda: 1 },
+          no: { hoshino: 1, nakano: 1, wakabayashi: 1 }
+        }
       },
       {
         id: 'q6',
         text: '会話の中では、ツッコミやユーモアで場を和ませたい？',
         subtext: 'グループで話すときの立ち位置',
         specialAnswer: null,
-        weights: { yes: { oizumi: 3, yoshitaka: 2 }, no: { yokohama: 2, nagasawa: 1 } }
+        weights: {
+          yes: { oizumi: 3, sandwich: 3, wakabayashi: 2, yoshitaka: 2 },
+          no: { yokohama: 2, einstein: 2, utada: 1 }
+        }
       },
       {
         id: 'q7',
         text: '一度「これだ」と思ったことは、とことん突き詰めたくなる？',
         subtext: '趣味やこだわりに対する姿勢',
         specialAnswer: null,
-        weights: { yes: { yokohama: 3, suda: 1 }, no: { ayase: 2, oizumi: 1 } }
+        weights: {
+          yes: { yokohama: 3, einstein: 3, yonezu: 2, oda: 2 },
+          no: { ayase: 2, oizumi: 2, sandwich: 1 }
+        }
       },
       {
         id: 'q8',
         text: 'カツ丼は卵とじ系よりソース系の方が好きか？',
         subtext: '丼ものの好みを直感で選択',
-        specialAnswer: 'no', // 3つ目の特別条件：いいえ
-        weights: { yes: { nakano: 2, oizumi: 1 }, no: { ayase: 1, hoshino: 1 } }
+        specialAnswer: 'no',
+        weights: {
+          yes: { nakano: 2, oizumi: 1, ryoma: 1 },
+          no: { ayase: 1, hoshino: 1, murasaki: 1 }
+        }
       },
       {
         id: 'q9',
-        text: '初対面の人とも、比較的すぐに打ち解けられる方だ？',
-        subtext: '人見知り度合いをチェック',
+        text: '初対面の人や新しい環境でも、臆せず飛び込める方だ？',
+        subtext: '行動力や社交性のイメージ',
         specialAnswer: null,
-        weights: { yes: { yoshitaka: 2, ayase: 2, oizumi: 1 }, no: { yokohama: 2, hoshino: 1 } }
+        weights: {
+          yes: { ryoma: 3, tanaka: 3, koizumi: 2, yoshitaka: 2 },
+          no: { wakabayashi: 3, yonezu: 2, utada: 2 }
+        }
       },
       {
         id: 'q10',
-        text: 'レトロなものや少し渋い雰囲気に惹かれる？',
-        subtext: 'ファッションや街並み、喫茶店などの好み',
+        text: '歴史や伝統、昔ながらの文化にロマンを感じる？',
+        subtext: '時代やカルチャーへの興味',
         specialAnswer: null,
-        weights: { yes: { nakano: 2, suda: 1, hoshino: 1 }, no: { nagasawa: 2, yoshitaka: 1 } }
+        weights: {
+          yes: { oda: 3, ryoma: 2, murasaki: 3, tanaka: 2 },
+          no: { fujii: 2, utada: 2, einstein: 1 }
+        }
       },
       {
         id: 'q11',
         text: 'うなぎは苦手であるか？',
         subtext: '食べ物に対する好みを直感で選択',
-        specialAnswer: 'no', // 4つ目の特別条件：いいえ
-        weights: { yes: { yoshitaka: 1, nakano: 1 }, no: { oizumi: 1, ayase: 1 } }
+        specialAnswer: 'no',
+        weights: {
+          yes: { yoshitaka: 1, nakano: 1, fujii: 1 },
+          no: { oizumi: 1, ayase: 1, tanaka: 1 }
+        }
       },
       {
         id: 'q12',
-        text: 'リーダーとして引っ張るより、自然体で周りを支えたい？',
-        subtext: 'チームや仲間内での役割',
+        text: '自分の言葉やメッセージで、人の心を動かしたい？',
+        subtext: '表現や発信に対する気持ち',
         specialAnswer: null,
-        weights: { yes: { ayase: 2, hoshino: 2, nagasawa: 1 }, no: { oizumi: 2, suda: 1 } }
+        weights: {
+          yes: { koizumi: 3, tanaka: 2, aimyon: 2, fujii: 2 },
+          no: { nakano: 2, sandwich: 2, murasaki: 1 }
+        }
       },
       {
         id: 'q13',
-        text: '流行を追いかけるより、自分なりの定番を大切にしている？',
-        subtext: 'トレンドとの距離感',
+        text: '常識や「当たり前」を疑って、別の角度から考えることが多い？',
+        subtext: '物事の捉え方をチェック',
         specialAnswer: null,
-        weights: { yes: { hoshino: 2, nakano: 2 }, no: { nagasawa: 2, yoshitaka: 1 } }
+        weights: {
+          yes: { einstein: 3, fujii: 2, wakabayashi: 2, oda: 1 },
+          no: { sandwich: 2, ayase: 2, nagasawa: 1 }
+        }
       },
       {
         id: 'q14',
         text: '喜怒哀楽は表情や言葉に素直に出る方だ？',
         subtext: '感情表現のスタイル',
         specialAnswer: null,
-        weights: { yes: { ayase: 2, yoshitaka: 2, oizumi: 1 }, no: { yokohama: 2, nagasawa: 1 } }
+        weights: {
+          yes: { ayase: 2, yoshitaka: 2, oizumi: 2, ryoma: 2 },
+          no: { yokohama: 2, nagasawa: 2, einstein: 1 }
+        }
       },
       {
         id: 'q15',
-        text: '自分の世界観やクリエイティブな感性を大切にしたい？',
+        text: '自分の世界観や独自のスタイルを大切にしている？',
         subtext: '最後の「はい／いいえ」質問です',
         specialAnswer: null,
-        weights: { yes: { suda: 3, hoshino: 1 }, no: { nagasawa: 2, ayase: 1 } }
+        weights: {
+          yes: { suda: 3, yonezu: 2, utada: 2, fujii: 2 },
+          no: { nagasawa: 2, sandwich: 2, tanaka: 1 }
+        }
       }
     ];
 
@@ -386,8 +430,8 @@
       nameClass: 'gold-shimmer'
     };
 
-    // 通常結果（8名の芸能人バリエーション）
-    const NORMAL_CELEBRITIES = {
+    // 通常結果（20名のバリエーション：俳優・芸人・歌手・政治家・歴史上の人物・科学者）
+    const NORMAL_PERSONAS = {
       suda: {
         name: '菅田将暉',
         badge: 'BEST MATCH',
@@ -467,12 +511,132 @@
         cardClass: 'bg-gradient-to-br from-rose-500/20 via-amber-400/10 to-slate-900/70 border-rose-300/35',
         badgeClass: 'bg-rose-400/20 text-rose-200 border border-rose-300/30',
         nameClass: 'text-white drop-shadow-[0_0_18px_rgba(251,113,133,0.55)]'
+      },
+      sandwich: {
+        name: 'サンドウィッチマン',
+        badge: 'BEST MATCH',
+        catchphrase: '安心感と絶妙な掛け合いで心を掴む国民的コンビ',
+        description:
+          '温かさや気取らない面白さを大切にするあなたには、絶妙なテンポと人情味あふれる笑いを届けるサンドウィッチマンが好相性。ホッと安心できる時間を共有できそうです。',
+        cardClass: 'bg-gradient-to-br from-yellow-500/20 via-amber-500/10 to-slate-900/70 border-yellow-300/35',
+        badgeClass: 'bg-yellow-400/20 text-yellow-200 border border-yellow-300/30',
+        nameClass: 'text-white drop-shadow-[0_0_18px_rgba(250,204,21,0.55)]'
+      },
+      wakabayashi: {
+        name: '若林正恭',
+        badge: 'BEST MATCH',
+        catchphrase: '鋭い観察眼と繊細な思考から生まれる唯一無二の視点',
+        description:
+          '人知れず考えを深めたり、日常の違和感に気づいたりするあなたとは、繊細な内面と鋭い言葉選びを持つ若林正恭さんがマッチ。深い共感でつながれる相性です。',
+        cardClass: 'bg-gradient-to-br from-indigo-500/20 via-slate-500/15 to-slate-900/70 border-indigo-300/35',
+        badgeClass: 'bg-indigo-400/20 text-indigo-200 border border-indigo-300/30',
+        nameClass: 'text-white drop-shadow-[0_0_18px_rgba(129,140,248,0.55)]'
+      },
+      aimyon: {
+        name: 'あいみょん',
+        badge: 'BEST MATCH',
+        catchphrase: '等身大の感情とストレートな言葉で胸を打つシンガー',
+        description:
+          '飾らない本音や日常のきらめきを大切にするあなたには、率直な言葉とメロディで心に寄り添うあいみょんさんが好相性。感情をありのまま受け止め合える関係です。',
+        cardClass: 'bg-gradient-to-br from-emerald-500/20 via-lime-400/10 to-slate-900/70 border-emerald-300/35',
+        badgeClass: 'bg-emerald-400/20 text-emerald-200 border border-emerald-300/30',
+        nameClass: 'text-white drop-shadow-[0_0_18px_rgba(52,211,153,0.55)]'
+      },
+      yonezu: {
+        name: '米津玄師',
+        badge: 'BEST MATCH',
+        catchphrase: '緻密な美学と物語性で時代を切り拓くクリエイター',
+        description:
+          '独自の美意識や内省的な深さを持つあなたとは、濃密な世界観と高い表現力を持つ米津玄師さんがぴったり。静かな熱量を共有できる相性です。',
+        cardClass: 'bg-gradient-to-br from-slate-500/25 via-zinc-500/15 to-slate-900/80 border-slate-300/35',
+        badgeClass: 'bg-slate-400/20 text-slate-200 border border-slate-300/30',
+        nameClass: 'text-white drop-shadow-[0_0_18px_rgba(203,213,225,0.55)]'
+      },
+      fujii: {
+        name: '藤井風',
+        badge: 'BEST MATCH',
+        catchphrase: '軽やかな自由さとソウルフルな感性を放つアーティスト',
+        description:
+          '肩肘張らない自然体さや、自由な感性を大切にするあなたには、軽やかで伸びやかな表現力を持つ藤井風さんが好相性。心がすっと軽くなるような相性です。',
+        cardClass: 'bg-gradient-to-br from-cyan-500/20 via-teal-400/10 to-slate-900/70 border-cyan-300/35',
+        badgeClass: 'bg-cyan-400/20 text-cyan-200 border border-cyan-300/30',
+        nameClass: 'text-white drop-shadow-[0_0_18px_rgba(34,211,238,0.55)]'
+      },
+      utada: {
+        name: '宇多田ヒカル',
+        badge: 'BEST MATCH',
+        catchphrase: '研ぎ澄まされた感性と普遍的なメッセージを持つ歌姫',
+        description:
+          '自分自身の感覚や本質的な問いを大切にするあなたとは、深く澄んだ感性と知性を持つ宇多田ヒカルさんがマッチ。時代を超えて響き合う相性です。',
+        cardClass: 'bg-gradient-to-br from-fuchsia-500/20 via-purple-500/10 to-slate-900/70 border-fuchsia-300/35',
+        badgeClass: 'bg-fuchsia-400/20 text-fuchsia-200 border border-fuchsia-300/30',
+        nameClass: 'text-white drop-shadow-[0_0_18px_rgba(232,121,249,0.55)]'
+      },
+      koizumi: {
+        name: '小泉純一郎',
+        badge: 'BEST MATCH',
+        catchphrase: '鮮烈なフレーズと揺るぎない信念で風を起こす政治家',
+        description:
+          '自分の考えをはっきりと持ち、変化を恐れず前へ進むあなたには、明快な言葉と強い信念を持つ小泉純一郎さんが好相性。芯のある力強さを感じさせる相性です。',
+        cardClass: 'bg-gradient-to-br from-blue-500/20 via-sky-400/10 to-slate-900/70 border-blue-300/35',
+        badgeClass: 'bg-blue-400/20 text-blue-200 border border-blue-300/30',
+        nameClass: 'text-white drop-shadow-[0_0_18px_rgba(96,165,250,0.55)]'
+      },
+      tanaka: {
+        name: '田中角栄',
+        badge: 'BEST MATCH',
+        catchphrase: '圧倒的な行動力と人間味で人を動かす昭和の政治家',
+        description:
+          '現場の空気や人とのつながりを大切にし、突破力を持つあなたとは、情熱と行動力の塊のような田中角栄さんがマッチ。勢いと温かみのある相性です。',
+        cardClass: 'bg-gradient-to-br from-amber-500/20 via-red-500/10 to-slate-900/70 border-amber-300/35',
+        badgeClass: 'bg-amber-400/20 text-amber-200 border border-amber-300/30',
+        nameClass: 'text-white drop-shadow-[0_0_18px_rgba(251,191,36,0.55)]'
+      },
+      oda: {
+        name: '織田信長',
+        badge: 'BEST MATCH',
+        catchphrase: '常識を覆す革新性と決断力で時代を切り拓く戦国武将',
+        description:
+          '既存の枠にとらわれず、自分の目で見て決断するあなたには、圧倒的な革新性とスピード感を持つ織田信長が好相性。新しい景色を切り拓く力強い相性です。',
+        cardClass: 'bg-gradient-to-br from-red-600/25 via-orange-500/15 to-slate-900/80 border-red-300/40',
+        badgeClass: 'bg-red-400/20 text-red-200 border border-red-300/35',
+        nameClass: 'text-white drop-shadow-[0_0_18px_rgba(248,113,113,0.6)]'
+      },
+      ryoma: {
+        name: '坂本龍馬',
+        badge: 'BEST MATCH',
+        catchphrase: '柔軟な発想と仲間をつなぐ行動力を持つ幕末の風雲児',
+        description:
+          '自由な発想とフットワークの軽さ、そして人をつなぐ魅力を持つあなたとは、枠を超えて動いた坂本龍馬がぴったり。ワクワクする未来を描ける相性です。',
+        cardClass: 'bg-gradient-to-br from-sky-600/20 via-teal-500/15 to-slate-900/75 border-sky-300/35',
+        badgeClass: 'bg-sky-400/20 text-sky-200 border border-sky-300/30',
+        nameClass: 'text-white drop-shadow-[0_0_18px_rgba(56,189,248,0.55)]'
+      },
+      murasaki: {
+        name: '紫式部',
+        badge: 'BEST MATCH',
+        catchphrase: '繊細な観察眼と美しい言葉で心の機微を描く作家',
+        description:
+          '人の気持ちや季節の移ろいを丁寧に感じ取るあなたには、深い洞察力と豊かな言葉の力を持つ紫式部が好相性。静かで奥行きのある共感が生まれる相性です。',
+        cardClass: 'bg-gradient-to-br from-purple-600/20 via-pink-500/10 to-slate-900/75 border-purple-300/35',
+        badgeClass: 'bg-purple-400/20 text-purple-200 border border-purple-300/30',
+        nameClass: 'text-white drop-shadow-[0_0_18px_rgba(192,132,252,0.55)]'
+      },
+      einstein: {
+        name: 'アインシュタイン',
+        badge: 'BEST MATCH',
+        catchphrase: '尽きない好奇心と想像力で真理を探求する理論物理学者',
+        description:
+          '「なぜだろう？」と深く考え、想像力を大切にしているあなたには、豊かなイマジネーションと探究心を持つアインシュタインがマッチ。知的な面白さに満ちた相性です。',
+        cardClass: 'bg-gradient-to-br from-indigo-600/20 via-cyan-500/10 to-slate-900/75 border-indigo-300/35',
+        badgeClass: 'bg-indigo-400/20 text-indigo-200 border border-indigo-300/30',
+        nameClass: 'text-white drop-shadow-[0_0_18px_rgba(129,140,248,0.55)]'
       }
     };
 
     // 状態管理
     let currentStep = 0; // 0〜14: 質問15問, 15: 最後の性別選択
-    const answers = {}; // { q1: 'yes' | 'no', ..., gender: 'male' | 'female' | 'other' }
+    const answers = {};
 
     // DOM要素
     const startScreen = document.getElementById('start-screen');
@@ -534,7 +698,6 @@
         genderControls.classList.add('hidden');
         genderControls.classList.remove('grid');
       } else {
-        // 最後の任意の質問（性別選択）
         stepLabel.textContent = `LAST / ${TOTAL_STEPS}`;
         questionTag.textContent = 'FINAL QUESTION';
         questionText.textContent = 'ご自身の性別を教えてください';
@@ -562,21 +725,19 @@
     }
 
     function checkSpecialMatch() {
-      // 4つの特別質問がすべて指定の回答と一致するか確認
       const allFourMatched = QUESTIONS.every((q) => {
         if (!q.specialAnswer) return true;
         return answers[q.id] === q.specialAnswer;
       });
 
-      // 最後の性別選択が「女性」または「選択しない」か確認
       const genderMatched = answers.gender === 'female' || answers.gender === 'other';
 
       return allFourMatched && genderMatched;
     }
 
-    function pickNormalCelebrity() {
+    function pickNormalPersona() {
       const scores = {};
-      Object.keys(NORMAL_CELEBRITIES).forEach((key) => {
+      Object.keys(NORMAL_PERSONAS).forEach((key) => {
         scores[key] = 0;
       });
 
@@ -585,35 +746,42 @@
         const choiceWeights = q.weights?.[userChoice];
         if (!choiceWeights) return;
 
-        Object.entries(choiceWeights).forEach(([celebKey, pts]) => {
-          if (scores[celebKey] !== undefined) {
-            scores[celebKey] += pts;
+        Object.entries(choiceWeights).forEach(([personaKey, pts]) => {
+          if (scores[personaKey] !== undefined) {
+            scores[personaKey] += pts;
           }
         });
       });
 
-      // 性別による微調整（同点時の自然な分岐用）
       if (answers.gender === 'female') {
         scores.ayase += 0.5;
         scores.nagasawa += 0.5;
         scores.yoshitaka += 0.5;
+        scores.aimyon += 0.5;
+        scores.utada += 0.5;
+        scores.murasaki += 0.5;
       } else if (answers.gender === 'male') {
         scores.suda += 0.5;
         scores.yokohama += 0.5;
         scores.oizumi += 0.5;
+        scores.oda += 0.5;
+        scores.ryoma += 0.5;
+        scores.tanaka += 0.5;
       }
 
-      let bestKey = Object.keys(NORMAL_CELEBRITIES)[0];
+      const keys = Object.keys(NORMAL_PERSONAS);
+      let bestKey = keys[0];
       let highestScore = -Infinity;
 
-      Object.entries(scores).forEach(([key, score]) => {
+      keys.forEach((key) => {
+        const score = scores[key];
         if (score > highestScore) {
           highestScore = score;
           bestKey = key;
         }
       });
 
-      return NORMAL_CELEBRITIES[bestKey];
+      return NORMAL_PERSONAS[bestKey];
     }
 
     function launchConfetti() {
@@ -648,16 +816,16 @@
     function startResultSequence() {
       showScreen(loadingScreen);
       loadingTitle.textContent = '回答を分析中…';
-      loadingSub.textContent = 'あなたと相性ぴったりの芸能人を検索しています';
+      loadingSub.textContent = 'あなたと相性ぴったりの人物を検索しています';
 
       setTimeout(() => {
         loadingTitle.textContent = '結果発表！！';
-        loadingSub.textContent = '相性ベストの芸能人が決定しました';
+        loadingSub.textContent = '相性ベストの結果が決定しました';
       }, 650);
 
       setTimeout(() => {
         const isSpecial = checkSpecialMatch();
-        const resultData = isSpecial ? SECRET_RESULT : pickNormalCelebrity();
+        const resultData = isSpecial ? SECRET_RESULT : pickNormalPersona();
         displayResult(resultData);
       }, 1250);
     }
@@ -665,7 +833,6 @@
     function displayResult(data) {
       showScreen(resultScreen);
 
-      // リセットしてからアニメーションを再発火
       resultName.classList.remove('animate-pop-in');
       resultCard.classList.remove('animate-card-shake');
       void resultName.offsetWidth;
